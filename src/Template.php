@@ -7,30 +7,30 @@ namespace Sapling;
  */
 final class Template
 {
+	/** @var array<string, string> */
+	private array $prefixes = [];
+
 	/** @var array<string, mixed> */
 	private array $shared = [];
 
-	/**
-	 * The components and slots opened but not yet closed with end(), innermost last.
-	 *
-	 * @var list<array{kind: 'slot'|'component', name: string, data: array<string, mixed>, slots: array<string, mixed>}>
-	 */
+	/** @var list<array{kind: 'slot'|'component', name: string, data: array<string, mixed>, slots: array<string, mixed>}> */
 	private array $open = [];
 
-	/**
-	 * The slots of the component being rendered. The default slot is ''.
-	 *
-	 * @var array<string, mixed>
-	 */
+	/** @var array<string, mixed> */
 	private array $slots = [];
-
-	/** @var array<string, string> */
-	private array $prefixes = [];
 
 	/**
 	 * Templates are $dir/{name}.{$suffix}, such as views/notes.tmpl.php.
 	 */
 	public function __construct(private string $dir, private string $suffix = 'tmpl.php') {}
+
+	/**
+	 * Lets prefix::name find templates in another folder, as in prefix('notes', __DIR__ . '/app/Notes') for render('notes::list').
+	 */
+	public function prefix(string $prefix, string $dir): void
+	{
+		$this->prefixes[$prefix] = $dir;
+	}
 
 	/**
 	 * Inside a template, it returns a partial to print, as in <?= $this->render('_nav') ?>.
@@ -41,19 +41,12 @@ final class Template
 	 */
 	public function render(string $template, array $data = []): string
 	{
-		$file = $this->file($template);
 		$level = ob_get_level();
 		$opened = count($this->open);
-		$run =
-			/** @param array<string, mixed> $__data */
-			function (string $__file, array $__data): void {
-				extract($__data, EXTR_SKIP);
-				require $__file;
-			};
 
 		ob_start();
 		try {
-			$run($file, $data + $this->shared);
+			$this->build($template, $data + $this->shared);
 			if (count($this->open) < $opened) {
 				throw new \LogicException("end() in {$template} closes a component or slot it didn't open");
 			}
@@ -147,11 +140,13 @@ final class Template
 	}
 
 	/**
-	 * Lets prefix::name find templates in another folder, as in prefix('notes', __DIR__ . '/app/Notes') for render('notes::list').
+	 * @param array<string, mixed> $__data
+	 * @throws \RuntimeException
 	 */
-	public function prefix(string $prefix, string $dir): void
+	private function build(string $__template, array $__data): void
 	{
-		$this->prefixes[$prefix] = $dir;
+		extract($__data, EXTR_SKIP);
+		require $this->file($__template);
 	}
 
 	/** @throws \RuntimeException */

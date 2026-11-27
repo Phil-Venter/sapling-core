@@ -34,14 +34,10 @@ final class HttpException extends \RuntimeException
 	 */
 	public function __construct(
 		public readonly int   $status,
-		string                $message = '',
+		?string               $message = null,
 		public readonly array $headers = [],
 		?\Throwable           $previous = null,
 	) {
-		if ($message === '') {
-			$message = self::PHRASES[$status] ?? 'Error';
-		}
-
-		parent::__construct($message, $status, $previous);
+		parent::__construct($message ?? self::PHRASES[$status] ?? 'Error', $status, $previous);
 	}
 }

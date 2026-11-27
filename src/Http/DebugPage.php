@@ -79,13 +79,8 @@ final class DebugPage
 
 		$html = '';
 		for ($number = max(1, $line - 5); $number <= min(count($lines), $line + 5); $number++) {
+			$class = $number === $line ? ' class="here"' : '';
 			$text = self::e(sprintf('%4d  %s', $number, $lines[$number - 1] ?? ''));
-
-			$class = '';
-			if ($number === $line) {
-				$class = ' class="here"';
-			}
-
 			$html .= "<span{$class}>{$text}</span>";
 		}
 

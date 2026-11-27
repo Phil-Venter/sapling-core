@@ -119,7 +119,7 @@ ini_set('error_log', __DIR__ . '/logs/app-' . gmdate('Y-m-d') . '.log');
 
 | Method | What it does |
 | --- | --- |
-| `abort($status, $message = '', $headers = [], $previous = null)` | Throws an `HttpException`, which becomes the response |
+| `abort($status, $message = null, $headers = [], $previous = null)` | Throws an `HttpException`, which becomes the response |
 | `$e->status`, `$e->headers` | The status, and the headers Sapling adds to the response |
 | `$app->onError($handler)` | Sets what turns an `HttpException`, or a crash outside debug mode, into a response |
-| `new HttpException($status, $message = '', $headers = [], $previous = null)` | An error status. Without a message, it uses the standard phrase, or Error for a status it doesn't know |
+| `new HttpException($status, $message = null, $headers = [], $previous = null)` | An error status. Without a message, it uses the standard phrase, or Error for a status it doesn't know |

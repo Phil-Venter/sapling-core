@@ -445,10 +445,14 @@ describe('onError()', function () {
 
 	test('adds the exception\'s headers without replacing the handler\'s', function () {
 		$app = new App(FIXTURES);
-		$app->router->add('GET', '/busy', fn() => throw new HttpException(503, '', [
-			'Retry-After' => '60',
-			'Content-Type' => 'application/json',
-		]));
+		$app->router->add(
+			'GET',
+			'/busy',
+			fn() => throw new HttpException(503, headers: [
+				'Retry-After' => '60',
+				'Content-Type' => 'application/json',
+			]),
+		);
 		$app->onError(fn(HttpException $e): Response => Response::html('<h1>Busy</h1>', $e->status));
 
 		$response = $app->handle(new Request('GET', '/busy'));

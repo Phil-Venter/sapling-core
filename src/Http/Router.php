@@ -77,7 +77,6 @@ final class Router
 	{
 		$allowed = [];
 		$segments = explode('/', trim($path, '/'));
-
 		foreach ($this->walk($this->tree, $segments) as [$node, $values]) {
 			$route = $node->routes[$method] ?? null;
 			if ($route === null && $method === 'HEAD') {
@@ -128,7 +127,6 @@ final class Router
 
 		$segment = array_shift($segments);
 		$fixed = $node->fixed[$segment] ?? null;
-
 		if ($fixed !== null) {
 			yield from $this->walk($fixed, $segments, $values);
 		}

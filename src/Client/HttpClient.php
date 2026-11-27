@@ -130,14 +130,14 @@ final class HttpClient
 		}
 
 		$size = (int) curl_getinfo($handle, CURLINFO_HEADER_SIZE);
-		$status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
 		$head = trim(substr($content, 0, $size));
 		$lastBlock = strrpos($head, "\r\n\r\n");
-		$received = [];
+
 		if ($lastBlock !== false) {
 			$head = substr($head, $lastBlock + 4);
 		}
 
+		$received = [];
 		foreach (explode("\r\n", $head) as $line) {
 			$colon = strpos($line, ':');
 			if ($colon === false) {
@@ -157,6 +157,7 @@ final class HttpClient
 			$headers[$name] = $values;
 		}
 
+		$status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
 		return new ClientResponse(substr($content, $size), $status, $headers);
 	}
 }

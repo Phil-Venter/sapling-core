@@ -7,7 +7,7 @@ if (!function_exists('abort')) {
 	 * @param array<string, string> $headers
 	 * @throws Sapling\Http\HttpException Always.
 	 */
-	function abort(int $status, string $message = '', array $headers = [], ?Throwable $previous = null): never
+	function abort(int $status, ?string $message = null, array $headers = [], ?Throwable $previous = null): never
 	{
 		throw new Sapling\Http\HttpException($status, $message, $headers, $previous);
 	}
@@ -63,47 +63,6 @@ if (!function_exists('blank')) {
 			is_countable($value) => count($value) === 0,
 			default => $value === null,
 		};
-	}
-}
-
-if (!function_exists('datetime')) {
-	/**
-	 * A DateTimeImmutable in $timezone, or in the default timezone. A date string without its own zone is read in $timezone.
-	 *
-	 * @throws DateInvalidTimeZoneException When $timezone isn't a known timezone.
-	 * @throws DateMalformedStringException When $value is a string that isn't a date, such as a blank one, a timezone on its own or 30 February.
-	 */
-	function datetime(
-		DateTimeInterface|int|float|string|null $value = null,
-		DateTimeZone|string|null $timezone = null,
-	): DateTimeImmutable {
-		if (is_string($value)) {
-			/** @var array{year: int|false, month: int|false, day: int|false, hour: int|false, is_localtime: bool, relative?: mixed} $parts */
-			$parts = date_parse($value);
-			[$year, $month, $day] = [$parts['year'], $parts['month'], $parts['day']];
-
-			// Left to PHP, a blank string is now, 'x' is now in timezone X and 30 February is 2 March.
-			$timeless = $month === false && $parts['hour'] === false && !array_key_exists('relative', $parts);
-			$onlyZone = $timeless && $parts['is_localtime'];
-			$noSuchDay = $year !== false && $month !== false && $day !== false && !checkdate($month, $day, $year);
-
-			if (trim($value) === '' || $onlyZone || $noSuchDay) {
-				throw new DateMalformedStringException("Not a date: {$value}");
-			}
-		}
-
-		$zone = $timezone ?? date_default_timezone_get();
-		if (is_string($zone)) {
-			$zone = new DateTimeZone($zone);
-		}
-
-		$date = match (true) {
-			$value instanceof DateTimeInterface => DateTimeImmutable::createFromInterface($value),
-			is_int($value), is_float($value) => DateTimeImmutable::createFromTimestamp($value),
-			default => new DateTimeImmutable($value ?? 'now', $zone),
-		};
-
-		return $date->setTimezone($zone);
 	}
 }
 

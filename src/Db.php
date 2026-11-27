@@ -128,7 +128,6 @@ final readonly class Db
 	{
 		$statement = $this->pdo->prepare($sql);
 
-		// execute($params) would bind every value as a string. SQLite then stores false as '' and finds a count(*) > ? never true, and PostgreSQL refuses false.
 		foreach ($params as $key => $value) {
 			$type = match (true) {
 				is_int($value) => \PDO::PARAM_INT,
