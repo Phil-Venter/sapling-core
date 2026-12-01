@@ -17,7 +17,7 @@ if (!function_exists('attrs')) {
 	/**
 	 * Escaped HTML attributes, such as attrs(['class' => ['note', 'pinned']]) for class="note pinned". A value of true gives a bare attribute, and null, false or an empty value leaves the attribute out. A name with a space, a slash or an equals sign in it throws an InvalidArgumentException.
 	 *
-	 * @param array<string, mixed> $attrs
+	 * @param array<string, scalar|Stringable|BackedEnum|list<scalar|Stringable|null>|null> $attrs
 	 */
 	function attrs(array $attrs): string
 	{
@@ -29,7 +29,7 @@ if (!function_exists('attrs')) {
 			}
 
 			if (is_array($value)) {
-				$value = implode(' ', array_filter($value, fn(mixed $item): bool => !blank($item)));
+				$value = implode(' ', array_filter($value, fn(mixed $item) => !blank($item)));
 			}
 
 			if (blank($value) || $value === false) {

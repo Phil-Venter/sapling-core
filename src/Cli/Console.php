@@ -24,18 +24,13 @@ final readonly class Console
 	/** @var array<string, true> */
 	public array $flags;
 
-	/** @var resource|null */
-	private mixed $input;
-
 	/**
-	 * --name=value is an option and --name is a flag, with one dash or two. The first other word is the command and the rest are arguments, as are a number such as -5 and every word after --. Tests can pass $input to stand in for standard input.
+	 * --name=value is an option and --name is a flag, with one dash or two. The first other word is the command and the rest are arguments, as are a number such as -5 and every word after --.
 	 *
 	 * @param list<string> $argv
-	 * @param resource|null $input
 	 */
-	public function __construct(array $argv, mixed $input = null)
+	public function __construct(array $argv)
 	{
-		$command = '';
 		$args = [];
 		$options = [];
 		$flags = [];
@@ -49,32 +44,26 @@ final readonly class Console
 		}
 
 		foreach ($words as $word) {
-			if (str_starts_with($word, '-') && !is_numeric($word)) {
-				$name = ltrim($word, '-');
-				$equals = strpos($name, '=');
-
-				if ($equals === false) {
-					$flags[$name] = true;
-					continue;
-				}
-
-				$options[substr($name, 0, $equals)] = substr($name, $equals + 1);
+			if (!str_starts_with($word, '-') || is_numeric($word)) {
+				$args[] = $word;
 				continue;
 			}
 
-			if ($command === '') {
-				$command = $word;
+			$name = ltrim($word, '-');
+			$equals = strpos($name, '=');
+
+			if ($equals === false) {
+				$flags[$name] = true;
 				continue;
 			}
 
-			$args[] = $word;
+			$options[substr($name, 0, $equals)] = substr($name, $equals + 1);
 		}
 
-		$this->command = $command;
+		$this->command = array_shift($args) ?? '';
 		$this->args = [...$args, ...$literal];
 		$this->options = $options;
 		$this->flags = $flags;
-		$this->input = $input;
 	}
 
 	/**
@@ -111,27 +100,6 @@ final readonly class Console
 		}
 
 		return array_key_exists($name, $this->flags);
-	}
-
-	/**
-	 * A blank answer or the end of input gives an empty Value.
-	 */
-	public function ask(string $question): Value
-	{
-		echo $question, ' ';
-		$line = fgets($this->input ?? STDIN);
-
-		if ($line === false) {
-			echo PHP_EOL;
-			return new Value(null);
-		}
-
-		$answer = trim($line);
-		if ($answer === '') {
-			return new Value(null);
-		}
-
-		return new Value($answer);
 	}
 
 	public function line(string $text = ''): void

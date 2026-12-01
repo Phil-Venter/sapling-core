@@ -23,7 +23,7 @@ final class Container
 	private array $building = [];
 
 	/**
-	 * The one shared instance of the class, built the first time. Constructor arguments come from their types, #[Config] or their defaults.
+	 * The one shared instance of the class, built the first time.
 	 *
 	 * @template T of object
 	 * @param class-string<T> $id
@@ -48,7 +48,7 @@ final class Container
 			return;
 		}
 
-		$this->factories[$id] = fn(): object => $value;
+		$this->factories[$id] = fn() => $value;
 	}
 
 	/** @param class-string $id */

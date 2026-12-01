@@ -8,7 +8,6 @@ beforeEach(function () {
 	$this->env = $_ENV;
 	$this->server = $_SERVER;
 	putenv('SAPLING_TEST_SERVER_ONLY=from the server');
-	$_ENV['SAPLING_TEST_SERVER_ONLY'] = 'from the server';
 });
 
 afterEach(function () {
@@ -34,6 +33,11 @@ test('load() passes .env values to config.php as strings', function () {
 		'MISMATCHED' => '"half',
 	]);
 	expect($config->get('included'))->toBe('dev');
+});
+
+test('a line in the env file that is not KEY=value throws', function () {
+	expect(fn() => Config::load(CONFIG_FIXTURES . '/config.php', CONFIG_FIXTURES . '/broken.env'))
+		->toThrow(RuntimeException::class, 'Expected KEY=value in ' . CONFIG_FIXTURES . '/broken.env on line 2');
 });
 
 test('real environment variables win over the env file', function () {

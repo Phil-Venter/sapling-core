@@ -14,16 +14,15 @@ beforeEach(function () {
 	$this->app->commands->add('migrations:list', ListMigrations::class);
 });
 
-test('migrations:list shows each file as ran, pending or empty, in name order', function () {
+test('migrations:list shows each file as ran or pending, in name order', function () {
 	file_put_contents("{$this->dir}/database/migrations/001_notes.sql", 'CREATE TABLE notes (id INTEGER PRIMARY KEY);');
 	runInApp($this->app, 'migrations:run');
 	file_put_contents("{$this->dir}/database/migrations/002_tags.sql", 'CREATE TABLE tags (id INTEGER PRIMARY KEY);');
-	file_put_contents("{$this->dir}/database/migrations/003_later.sql", '');
 
 	[$code, $output] = runInApp($this->app, 'migrations:list');
 
 	expect($code)->toBe(0);
-	expect($output)->toMatch('/^001_notes\.sql  ran \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC\n002_tags\.sql   pending\n003_later\.sql  empty, skipped\n$/');
+	expect($output)->toMatch('/^001_notes\.sql  ran \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC\n002_tags\.sql   pending\n$/');
 });
 
 test('migrations:list says so when there are no migrations', function () {

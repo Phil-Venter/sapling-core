@@ -59,10 +59,8 @@ test('a misused component or slot throws', function (string $template, string $m
 	'a component with no end()' => ['unclosed', 'Component _card in unclosed has no end()'],
 	'an end() with nothing open' => ['stray-end', 'end() without an open slot() or component()'],
 	'a slot() outside a component' => ['stray-slot', 'slot() outside a component()'],
-	'an end() for what the page opened' => [
-		'closes-parent',
-		"end() in _closes closes a component or slot it didn't open",
-	],
+	'an end() for what the page opened' => ['closes-parent', 'end() without an open slot() or component()'],
+	'a slot() for what the page opened' => ['sets-parent-slot', 'slot() outside a component()'],
 ]);
 
 test('components and slots print exactly what they were given', function (string $template, string $expected) {
@@ -77,18 +75,9 @@ test('components and slots print exactly what they were given', function (string
 		'<script src="/a.js"></script><script src="/b.js"></script>',
 	],
 	'a slot or page that prints only 0' => ['zero', '0'],
+	'slots of only whitespace, as their defaults' => ['blank', 'No body|No footer'],
+	'a partial inside a component, without its slots' => ['peek-page', '[none]body[none]'],
 ]);
-
-test('prefix::name finds a template in the folder registered with prefix()', function () {
-	$this->view->prefix('mine', FIXTURES . '/views/colocated/');
-
-	expect($this->view->render('mine::card', ['name' => 'Ann']))->toBe("<p>colocated Ann</p>\n");
-});
-
-test('an unknown prefix throws', function () {
-	expect(fn() => $this->view->render('other::card'))
-		->toThrow(LogicException::class, 'Unknown template prefix other in other::card');
-});
 
 test('templates end in .tmpl.php unless another suffix is given', function () {
 	$view = new Template(FIXTURES . '/views', suffix: 'php');

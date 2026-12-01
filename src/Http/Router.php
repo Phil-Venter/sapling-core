@@ -7,12 +7,20 @@ namespace Sapling\Http;
  */
 final class Router
 {
-	private RouteNode $tree;
-
-	public function __construct()
-	{
-		$this->tree = new RouteNode();
-	}
+	/**
+	 * Routes by the shape of their path, with each :param written as :. A key starts with a 0 per fixed segment and a 1 per :param, so sorting the keys tries fixed segments first.
+	 *
+	 * @var array<string, array{
+	 *     segments: list<string>,
+	 *     methods: array<string, array{
+	 *         action: class-string|object,
+	 *         middleware: list<class-string|object>,
+	 *         params: list<string>,
+	 *         path: string,
+	 *     }>,
+	 * }>
+	 */
+	private array $routes = [];
 
 	/**
 	 * Throws a LogicException when the method and path are already taken, the method isn't one word, or a :param name is used twice or isn't a plain name.
@@ -25,7 +33,8 @@ final class Router
 		$method = strtoupper($method);
 		$segments = explode('/', trim($path, '/'));
 		$path = '/' . implode('/', $segments);
-		$node = $this->tree;
+		$kinds = '';
+		$shape = [];
 		$params = [];
 
 		if (preg_match('/^[A-Z]+$/D', $method) !== 1) {
@@ -34,39 +43,43 @@ final class Router
 
 		foreach ($segments as $segment) {
 			if (!str_starts_with($segment, ':')) {
-				$node->fixed[$segment] ??= new RouteNode();
-				$node = $node->fixed[$segment];
+				$kinds .= '0';
+				$shape[] = $segment;
 				continue;
 			}
 
-			$node->param ??= new RouteNode();
-			$node = $node->param;
+			$kinds .= '1';
+			$shape[] = ':';
 			$param = substr($segment, 1);
 
 			if (in_array($param, $params, true)) {
 				throw new \LogicException("Route {$method} {$path} uses :{$param} twice");
 			}
 
-			if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $param) !== 1) {
+			if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $param) !== 1) {
 				throw new \LogicException("Route {$method} {$path}: {$segment} isn't a parameter name");
 			}
 
 			$params[] = $param;
 		}
 
-		$taken = $node->routes[$method]['action'] ?? null;
+		$key = $kinds . ' ' . implode('/', $shape);
+		$taken = $this->routes[$key]['methods'][$method]['action'] ?? null;
 		if ($taken !== null) {
 			$first = is_object($taken) ? $taken::class : $taken;
 			$second = is_object($action) ? $action::class : $action;
 			throw new \LogicException("Duplicate route {$method} {$path}: {$first} and {$second}");
 		}
 
-		$node->routes[$method] = [
+		$this->routes[$key]['segments'] = $shape;
+		$this->routes[$key]['methods'][$method] = [
 			'action' => $action,
 			'middleware' => $middleware,
 			'params' => $params,
 			'path' => $path,
 		];
+
+		ksort($this->routes, SORT_STRING);
 	}
 
 	/**
@@ -77,10 +90,15 @@ final class Router
 	{
 		$allowed = [];
 		$segments = explode('/', trim($path, '/'));
-		foreach ($this->walk($this->tree, $segments) as [$node, $values]) {
-			$route = $node->routes[$method] ?? null;
+		foreach ($this->routes as $group) {
+			$values = $this->values($group['segments'], $segments);
+			if ($values === null) {
+				continue;
+			}
+
+			$route = $group['methods'][$method] ?? null;
 			if ($route === null && $method === 'HEAD') {
-				$route = $node->routes['GET'] ?? null;
+				$route = $group['methods']['GET'] ?? null;
 			}
 
 			if ($route !== null) {
@@ -88,7 +106,7 @@ final class Router
 				return ['action' => $route['action'], 'middleware' => $route['middleware'], 'params' => $params];
 			}
 
-			$allowed = [...$allowed, ...array_keys($node->routes)];
+			$allowed = [...$allowed, ...array_keys($group['methods'])];
 		}
 
 		if ($allowed === []) {
@@ -104,53 +122,56 @@ final class Router
 	}
 
 	/**
-	 * Fixed segments come first, and each action is given as its class name.
+	 * Each action is given as its class name.
 	 *
 	 * @return list<array{method: string, path: string, action: string}>
 	 */
 	public function all(): array
 	{
-		return iterator_to_array($this->routesBelow($this->tree), false);
+		$all = [];
+		foreach ($this->routes as $group) {
+			foreach ($group['methods'] as $method => $route) {
+				$action = is_object($route['action']) ? $route['action']::class : $route['action'];
+				$all[] = ['method' => $method, 'path' => $route['path'], 'action' => $action];
+			}
+		}
+
+		return $all;
 	}
 
 	/**
+	 * @param list<string> $shape
 	 * @param list<string> $segments
-	 * @param list<string> $values
-	 * @return \Generator<array{RouteNode, list<string>}>
+	 * @return list<string>|null
 	 */
-	private function walk(RouteNode $node, array $segments, array $values = []): \Generator
+	private function values(array $shape, array $segments): ?array
 	{
-		if ($segments === []) {
-			yield [$node, $values];
-			return;
+		$values = [];
+		foreach ($shape as $expected) {
+			$segment = array_shift($segments);
+			if ($segment === null) {
+				return null;
+			}
+
+			if ($expected === ':') {
+				$value = rawurldecode($segment);
+				if ($value === '' || str_contains($value, '/')) {
+					return null;
+				}
+
+				$values[] = $value;
+				continue;
+			}
+
+			if ($expected !== $segment) {
+				return null;
+			}
 		}
 
-		$segment = array_shift($segments);
-		$fixed = $node->fixed[$segment] ?? null;
-		if ($fixed !== null) {
-			yield from $this->walk($fixed, $segments, $values);
+		if ($segments !== []) {
+			return null;
 		}
 
-		$value = rawurldecode($segment);
-		if ($node->param !== null && $value !== '' && !str_contains($value, '/')) {
-			yield from $this->walk($node->param, $segments, [...$values, $value]);
-		}
-	}
-
-	/** @return \Generator<array{method: string, path: string, action: string}> */
-	private function routesBelow(RouteNode $node): \Generator
-	{
-		foreach ($node->routes as $method => $route) {
-			$action = is_object($route['action']) ? $route['action']::class : $route['action'];
-			yield ['method' => $method, 'path' => $route['path'], 'action' => $action];
-		}
-
-		foreach ($node->fixed as $branch) {
-			yield from $this->routesBelow($branch);
-		}
-
-		if ($node->param !== null) {
-			yield from $this->routesBelow($node->param);
-		}
+		return $values;
 	}
 }

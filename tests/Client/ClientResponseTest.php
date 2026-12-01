@@ -8,10 +8,3 @@ test('header() ignores the case of the name', function () {
 	expect($reply->headers)->toBe(['retry-after' => '60']);
 	expect($reply->header('Retry-After')->int())->toBe(60);
 });
-
-test('data() goes by the first of two Content-Types', function () {
-	$reply = new ClientResponse('{"saved":true}', 200, ['content-type' => ['application/json', 'text/plain']]);
-
-	expect($reply->data('saved')->bool())->toBeTrue();
-	expect($reply->data()->rawArray())->toBe(['saved' => true]);
-});

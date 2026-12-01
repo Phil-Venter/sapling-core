@@ -120,11 +120,11 @@ test('all() lists every route with its own :param names', function () {
 
 	expect($router->all())->toBe([
 		['method' => 'GET', 'path' => '/', 'action' => 'Home'],
+		['method' => 'GET', 'path' => '/ping', 'action' => 'Closure'],
 		['method' => 'GET', 'path' => '/notes/new', 'action' => 'NewNote'],
 		['method' => 'GET', 'path' => '/notes/:id', 'action' => 'ShowNote'],
 		['method' => 'DELETE', 'path' => '/notes/:note', 'action' => 'DeleteNote'],
 		['method' => 'GET', 'path' => '/notes/:id/files/:name', 'action' => 'ShowFile'],
-		['method' => 'GET', 'path' => '/ping', 'action' => 'Closure'],
 	]);
 });
 
@@ -142,4 +142,5 @@ test('a parameter name used twice, or one that is not a plain name, throws', fun
 })->with([
 	'used twice' => ['/a/:id/b/:id', 'Route GET /a/:id/b/:id uses :id twice'],
 	'not a plain name' => ['/files/:name.:ext', "Route GET /files/:name.:ext: :name.:ext isn't a parameter name"],
+	'a trailing newline' => ["/a/:id\n", "isn't a parameter name"],
 ]);

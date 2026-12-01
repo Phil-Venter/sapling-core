@@ -21,7 +21,6 @@ final readonly class Migrations
 	 *
 	 * @return list<string>
 	 * @throws \RuntimeException When a file fails, naming it. It's rolled back, and the files before it stay recorded.
-	 * @throws \Throwable
 	 */
 	public function run(): array
 	{
@@ -85,24 +84,22 @@ final readonly class Migrations
 		return $all;
 	}
 
-	/** @throws \Throwable */
+	/** @throws \RuntimeException */
 	private function apply(string $name, string $sql, bool $foreignKeys): void
 	{
 		$migrate = /** @throws \PDOException|\RuntimeException */ function () use ($name, $sql, $foreignKeys): void {
 			$this->db->pdo->exec($sql);
-			$broken = null;
 
 			if ($foreignKeys) {
 				$broken = $this->db->one('PRAGMA foreign_key_check');
-			}
-
-			if ($broken !== null) {
-				$check = new Value($broken);
-				$table = $check->get('table')->string();
-				$parent = $check->get('parent')->string();
-				throw new \RuntimeException(
-					"{$name} leaves a row in {$table} that points at a missing row in {$parent}",
-				);
+				if ($broken !== null) {
+					$check = new Value($broken);
+					$table = $check->get('table')->string();
+					$parent = $check->get('parent')->string();
+					throw new \RuntimeException(
+						"{$name} leaves a row in {$table} that points at a missing row in {$parent}",
+					);
+				}
 			}
 
 			$this->db->run('INSERT INTO migrations (name, ran_at) VALUES (?, ?)', [$name, gmdate('Y-m-d H:i:s')]);

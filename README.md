@@ -72,7 +72,7 @@ I've been fiddling with my own micro frameworks since early 2023, and Sapling is
 | [Database](docs/database.md) | `Db`, SQLite and migrations |
 | [Encrypting secrets](docs/encryption.md) | `Crypto` and `app_key` |
 | [Commands](docs/commands.md) | `#[Command]`, `Console` and the built-in commands |
-| [Talking to other services](docs/http-client.md) | `HttpClient`, `ClientRequest` and `ClientResponse`, one request at a time or several at once |
+| [Talking to other services](docs/http-client.md) | `HttpClient` and `ClientResponse`, for calling other services |
 | [Converting data](docs/data.md) | JSON and form data with `Data` |
 | [Helpers](docs/helpers.md) | `abort()`, `e()`, `attrs()` and the other global functions |
 | [Testing](docs/testing.md) | Requests, signing in, flash values, faked services and commands in tests |

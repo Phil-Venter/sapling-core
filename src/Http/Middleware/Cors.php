@@ -30,7 +30,7 @@ final readonly class Cors
 				continue;
 			}
 
-			if (preg_match('#^https?://([a-z0-9.-]+|\[[0-9a-f:]+\])(:[0-9]{1,5})?$#', $origin) === 1) {
+			if (preg_match('#^https?://([a-z0-9.-]+|\[[0-9a-f:]+\])(:[0-9]{1,5})?$#D', $origin) === 1) {
 				continue;
 			}
 
@@ -42,14 +42,8 @@ final readonly class Cors
 	public function __invoke(Request $request, \Closure $next): Response
 	{
 		$origin = $request->header('origin')->string();
-		$method = $request->header('access-control-request-method')->string();
-
-		if ($origin !== '' && $request->method === 'OPTIONS' && $method !== '') {
-			return $this->preflight($request, $origin, $method);
-		}
-
 		$allowed = $this->allowedOrigin($origin);
-		$response = $next($request);
+		$response = $this->preflight($request, $origin, $allowed) ?? $next($request);
 
 		foreach ($this->corsHeaders($allowed, $response->header('Vary')) as $name => $value) {
 			$response = $response->withHeader($name, $value);
@@ -58,17 +52,19 @@ final readonly class Cors
 		return $response;
 	}
 
-	private function preflight(Request $request, string $origin, string $method): Response
+	private function preflight(Request $request, string $origin, ?string $allowed): ?Response
 	{
-		$allowed = $this->allowedOrigin($origin);
-		$vary = 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers';
+		$method = $request->header('access-control-request-method')->string();
+		if ($origin === '' || $request->method !== 'OPTIONS' || $method === '') {
+			return null;
+		}
 
+		$vary = 'Access-Control-Request-Method, Access-Control-Request-Headers';
 		if ($allowed === null) {
 			return new Response('', 403, ['Vary' => $vary]);
 		}
 
 		$headers = [
-			'Access-Control-Allow-Origin' => $allowed,
 			'Access-Control-Allow-Methods' => $method,
 			'Access-Control-Max-Age' => '7200',
 			'Vary' => $vary,
@@ -77,10 +73,6 @@ final readonly class Cors
 		$requested = $request->header('access-control-request-headers')->string();
 		if ($requested !== '') {
 			$headers['Access-Control-Allow-Headers'] = $requested;
-		}
-
-		if ($this->allowCredentials) {
-			$headers['Access-Control-Allow-Credentials'] = 'true';
 		}
 
 		return new Response('', 204, $headers);

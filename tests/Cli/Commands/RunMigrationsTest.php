@@ -23,20 +23,12 @@ test('migrations:run prints each file it ran', function () {
 	expect(runInApp($this->app, 'migrations:run'))->toBe([0, "Migrated 001_notes.sql\nMigrated 002_tags.sql\n"]);
 });
 
-test('migrations:run names an empty file it skipped', function () {
-	($this->migration)('001_notes.sql', "\n");
-
-	expect(runInApp($this->app, 'migrations:run'))->toBe([
-		0,
-		"Skipped 001_notes.sql, it's empty\nNothing to migrate.\n",
-	]);
-});
-
 test('migrations:run exits with 1 when a migration fails', function () {
 	($this->migration)('001_broken.sql', 'THIS IS NOT SQL;');
 
-	[$code, $output] = runInApp($this->app, 'migrations:run');
+	expect(runInApp($this->app, 'migrations:run'))->toBe([1, '']);
+});
 
-	expect($code)->toBe(1);
-	expect($output)->toBe('');
+test('migrations:run says when there is nothing to run', function () {
+	expect(runInApp($this->app, 'migrations:run'))->toBe([0, "Nothing to migrate.\n"]);
 });

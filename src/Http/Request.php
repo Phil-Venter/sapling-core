@@ -37,7 +37,7 @@ final class Request
 	) {
 		$path = (string) preg_replace('#/+#', '/', $path);
 		$this->path = '/' . trim($path, '/');
-		$this->headers = array_change_key_case($headers, CASE_LOWER);
+		$this->headers = array_change_key_case($headers);
 	}
 
 	/**
@@ -84,14 +84,10 @@ final class Request
 	private static function readMethod(): string
 	{
 		$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-		$override = $_POST['_method'] ?? null;
+		$field = new Value($_POST)->get('_method')->string();
+		$override = strtoupper($field);
 
-		if ($method !== 'POST' || !is_string($override)) {
-			return $method;
-		}
-
-		$override = strtoupper($override);
-		if (!in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
+		if ($method !== 'POST' || !in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
 			return $method;
 		}
 
@@ -150,17 +146,11 @@ final class Request
 		return new Value($this->params)->get(...$keys);
 	}
 
-	/**
-	 * More keys read deeper, as in query('filter', 'status') for ?filter[status]=open.
-	 */
 	public function query(string|int ...$keys): Value
 	{
 		return new Value($this->query)->get(...$keys);
 	}
 
-	/**
-	 * More keys read deeper, as in cookie('prefs', 'theme') for prefs[theme]=dark.
-	 */
 	public function cookie(string|int ...$keys): Value
 	{
 		return new Value($this->cookies)->get(...$keys);

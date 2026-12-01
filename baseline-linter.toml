@@ -11,3 +11,9 @@ file = "src/functions.php"
 code = "no-debug-symbols"
 message = "Do not commit debug functions."
 count = 1
+
+[[issues]]
+file = "tests/AppTest.php"
+code = "no-error-control-operator"
+message = "Unsafe use of error control operator `@`."
+count = 1

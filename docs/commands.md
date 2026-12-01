@@ -6,7 +6,6 @@
 - [Input](#input)
     - [Arguments](#arguments)
     - [Options and flags](#options-and-flags)
-    - [Asking a question](#asking-a-question)
 - [Output](#output)
 - [Exit codes and errors](#exit-codes-and-errors)
 - [Adding commands in code](#adding-commands-in-code)
@@ -113,18 +112,6 @@ A command takes only the options and flags its `#[Command]` names, here `['days'
 > [!WARNING]
 > Options need `=`. For `--days 7`, `option('days')` throws a `UsageException`, as `flag('force')` does for `--force=yes`.
 
-### Asking a question
-
-`ask()` prints a question and returns the answer as a `Value`, and a blank answer gives the default you read it with. Pressing Enter here keeps the notes:
-
-```php
-if (!$console->ask("Delete {$count} notes? (yes/no)")->bool()) {
-    return Console::SUCCESS;
-}
-```
-
-Under cron or anywhere else without a terminal, every answer is blank and reads as the default.
-
 ## Output
 
 `line()` prints to standard output and `error()` to standard error:
@@ -147,7 +134,7 @@ $console->table([
 
 A command returns `Console::SUCCESS` (0) or `Console::FAILURE` (1), which becomes its exit code.
 
-For a usage mistake, throw a `Sapling\Cli\UsageException`, as `option()` does for `--days 7`. It prints only its message and exits with 1, with no trace and no log line:
+For a usage mistake, throw a `Sapling\Cli\UsageException`, as `option()` does for `--days 7`. It prints only its message and exits with 1, with no trace and nothing logged:
 
 ```php
 if (blank($email)) {
@@ -191,7 +178,6 @@ Two commands with the same name stop the app with a `LogicException` that names 
 | `arg($index)` | Returns the argument at `$index` after the command name, counting from 0, as a `Value` |
 | `option($name)` | Returns the value of `--name=value`, as a `Value` |
 | `flag($name)` | Returns whether `--name` was given |
-| `ask($question)` | Prints `$question` and returns the answer as a `Value`. A blank answer, or the end of input, is an empty `Value` |
 | `line($text = '')` | Prints a line to standard output |
 | `error($text)` | Prints a line to standard error |
 | `table($rows)` | Prints a list of rows as lined-up columns. An empty row prints a blank line |
@@ -203,4 +189,4 @@ Two commands with the same name stop the app with a `LogicException` that names 
 | `$app->commands->find($name)` | Returns a command's action, description and options, or `null` |
 | `$app->commands->all()` | Returns every command by name, sorted, with its action, description and options |
 | `throw new UsageException($message)` | Stops the command for a usage mistake, printing only the message and exiting with 1 |
-| `new Console($argv, $input = null)` | A command's input, read from `$argv`. `ask()` reads answers from `$input` when you pass one, as [tests](testing.md#running-a-command) do |
+| `new Console($argv)` | A command's input, read from `$argv` |

@@ -91,11 +91,12 @@ final readonly class Db
 	}
 
 	/**
+	 * Rolls back when the closure throws, and the exception carries on.
+	 *
 	 * @template T
 	 * @param \Closure(self): T $fn
 	 * @return T
 	 * @throws \PDOException When the transaction can't start or commit.
-	 * @throws \Throwable Anything the closure throws, after rolling back.
 	 */
 	public function transaction(\Closure $fn): mixed
 	{
@@ -109,12 +110,10 @@ final readonly class Db
 			if ($this->pdo->inTransaction()) {
 				$this->pdo->commit();
 			}
-		} catch (\Throwable $e) {
+		} finally {
 			if ($this->pdo->inTransaction()) {
 				$this->pdo->rollBack();
 			}
-
-			throw $e;
 		}
 
 		return $result;

@@ -64,7 +64,7 @@ $app->scan(__DIR__ . '/app', 'App');
 
 It expects one class per file, named after its path as PSR-4 does, such as `App\Notes\Show` in `app/Notes/Show.php`. Classes without attributes are skipped, and the rest are registered in name order.
 
-Only files whose names start with a capital letter and have no dot before `.php` are read as classes, which leaves `app/` free to hold a `helpers.php` of plain functions and [templates](templates.md#templates-next-to-their-classes) named like `list.tmpl.php`. Load function files through Composer, as Sapling's own helpers are:
+Only files whose names start with a capital letter are read as classes, which leaves `app/` free to hold a `helpers.php` of plain functions. Load function files through Composer, as Sapling's own helpers are:
 
 ```json
 "autoload": {
@@ -136,7 +136,7 @@ A bare app has none of what [booting sets up](#what-booting-sets-up), though `tr
 | Method | What it does |
 | --- | --- |
 | `App::boot($basePath, $config)` | Builds an app from its config, as described in [What booting sets up](#what-booting-sets-up) |
-| `path($relative = '')` | Returns an absolute path inside the app, such as `path('views')` |
+| `path($relative)` | Returns an absolute path inside the app, such as `path('views')` |
 | `scan($dir, $namespace)` | Registers every class in the folder and its subfolders by its attributes, skipping classes without them |
 | `add($class)` | Registers one class by its `#[Route]`, `#[Middleware]` and `#[Command]` attributes |
 | `middleware($middleware, $prefix = '')` | Adds [middleware](middleware.md#registering-middleware) around every request, or every request under `$prefix` |

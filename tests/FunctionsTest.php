@@ -25,9 +25,14 @@ test('abort() throws an HttpException with its status and headers', function () 
 	});
 });
 
-test('abort() without a message uses the standard phrase', function () {
-	expect(fn() => abort(404))->toThrow(HttpException::class, 'Not Found');
-});
+test('abort() without a message uses the standard phrase', function (int $status, string $phrase) {
+	expect(fn() => abort($status))->toThrow(function (HttpException $e) use ($phrase) {
+		expect($e->getMessage())->toBe($phrase);
+	});
+})->with([
+	'a known status' => [404, 'Not Found'],
+	'an unknown status' => [599, 'Error'],
+]);
 
 test('attrs() writes an escaped attribute, or nothing for an empty value', function (
 	string $key,
@@ -68,6 +73,15 @@ test('blank() tells empty values from falsy ones', function (mixed $value, bool 
 	'whitespace' => [" \n", true],
 	'empty array' => [[], true],
 	'empty Countable' => [new ArrayObject(), true],
+	'a Stringable that prints whitespace' => [
+		new class implements Stringable {
+			public function __toString(): string
+			{
+				return ' ';
+			}
+		},
+		true,
+	],
 	'"0"' => ['0', false],
 	'0' => [0, false],
 	'false' => [false, false],

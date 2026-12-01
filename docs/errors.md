@@ -83,7 +83,7 @@ Any other exception is a crash. It's logged, and outside debug mode your error h
 
 ### Debug mode
 
-While you're working, set `debug` to true in [`config.php`](config.md), as the skeleton does when `.env` has `APP_ENV=dev`. In debug mode, a crash skips your error handler and shows the code around the error and a stack trace, with the frames outside your app folded away.
+While you're working, set `debug` to true in [`config.php`](config.md), as the skeleton does when `.env` has `APP_ENV=dev`. In debug mode, a crash skips your error handler and answers with the error and its stack trace as plain text.
 
 ### Warnings and notices
 
@@ -95,21 +95,20 @@ Deprecation notices don't throw, and PHP reports them as usual. Fatal errors, su
 
 ## Logging
 
-Sapling writes one line per crash or 5xx `HttpException` with PHP's `error_log()`. When the error was thrown inside Sapling or a package, the log line also names the line of your own code that led there:
+Sapling logs each crash or 5xx `HttpException` with PHP's `error_log()`, starting with the request and the error, followed by its stack trace:
 
 ```text
-GET /notes/7 failed: RuntimeException: File not found: /srv/app/files/7.pdf in /srv/app/vendor/sapling/core/src/Http/Response.php:55 from /srv/app/app/Notes/Download.php:21
+GET /notes/7 failed: RuntimeException: File not found: /srv/app/files/7.pdf in /srv/app/vendor/sapling/core/src/Http/Response.php:55
+#0 /srv/app/app/Notes/Download.php(21): Sapling\Http\Response::file('/srv/app/files/...')
+#1 /srv/app/vendor/sapling/core/src/App.php(287): App\Notes\Download->__invoke(Object(Sapling\Http\Request))
+...
 ```
 
-A 5xx `HttpException` is logged with its status in place of a class name. An exception passed as `$previous`, as in `abort(503, 'Billing is down.', previous: $e)`, follows on the same line as the cause:
-
-```text
-GET /invoices failed: 503: Billing is down. in /srv/app/vendor/sapling/core/src/functions.php:12 from /srv/app/app/Invoices/ListInvoices.php:24, caused by RuntimeException: Connection refused in /srv/app/app/Billing.php:31
-```
+A 5xx `HttpException` is logged with its status in place of a class name. An exception passed as `$previous`, as in `abort(503, 'Billing is down.', previous: $e)`, follows after `Caused by` with its own trace.
 
 ### Where the log goes
 
-By default, PHP sends the lines to the web server's log. A command [prints a crash](commands.md#exit-codes-and-errors) to standard error, and only writes a log line when `error_log` is set. For a file per day, set `error_log` in `bootstrap.php`:
+By default, PHP writes to the web server's log. A command [prints a crash](commands.md#exit-codes-and-errors) to standard error, and only logs it when `error_log` is set. For a file per day, set `error_log` in `bootstrap.php`:
 
 ```php
 ini_set('error_log', __DIR__ . '/logs/app-' . gmdate('Y-m-d') . '.log');

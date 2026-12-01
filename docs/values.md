@@ -24,7 +24,7 @@ Everything in Sapling that hands you outside data returns a `Value`:
 | Method | What it holds |
 | --- | --- |
 | [`$request->param()`](requests.md#retrieving-input), `query()`, `data()`, `header()`, `cookie()` | A route parameter, query string value, body field, header or cookie |
-| [`$console->arg()`](commands.md#input), `option()`, `ask()` | A command-line argument, option or answer |
+| [`$console->arg()`](commands.md#input), `option()` | A command-line argument or option |
 | [`$session->get()`](sessions.md#using-the-session), `getFlash()` | A session value, or one stored for the next request |
 | [`$db->value()`](database.md#fetching-a-single-value) | The first column of the first row |
 | [`$response->data()`](requests.md#reading-a-response), `header()` | A response's decoded body or a header |

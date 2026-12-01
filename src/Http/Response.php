@@ -74,13 +74,8 @@ final class Response
 	 */
 	public function header(string $name): Value
 	{
-		foreach ($this->headers as $key => $value) {
-			if (strcasecmp($key, $name) === 0) {
-				return new Value($value);
-			}
-		}
-
-		return new Value(null);
+		$headers = array_change_key_case($this->headers);
+		return new Value($headers[strtolower($name)] ?? null);
 	}
 
 	/**
@@ -92,14 +87,11 @@ final class Response
 	public function withHeader(string $name, string|array $value): self
 	{
 		$copy = clone $this;
-		foreach (array_keys($copy->headers) as $existing) {
-			if (strcasecmp($existing, $name) !== 0) {
-				continue;
-			}
-
-			unset($copy->headers[$existing]);
-		}
-
+		$copy->headers = array_filter(
+			$copy->headers,
+			fn(string $existing) => strcasecmp($existing, $name) !== 0,
+			ARRAY_FILTER_USE_KEY,
+		);
 		$copy->headers[$name] = $value;
 		return $copy;
 	}

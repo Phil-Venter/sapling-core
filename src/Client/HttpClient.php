@@ -2,12 +2,14 @@
 
 namespace Sapling\Client;
 
+use Sapling\Data;
+
 /**
- * Sends ClientRequests to other HTTP services through curl.
+ * Sends requests to other HTTP services through curl.
  */
 final class HttpClient
 {
-	/** @var (\Closure(ClientRequest): ClientResponse)|null */
+	/** @var (\Closure(string, string, string|array<string, mixed>, array<string, string>): ClientResponse)|null */
 	private ?\Closure $fake = null;
 
 	/**
@@ -16,68 +18,61 @@ final class HttpClient
 	public function __construct(private readonly int $timeout = 30) {}
 
 	/**
-	 * A redirect or an error status is a normal reply. A connection that fails or times out gives status 0, with the error as the body.
-	 */
-	public function send(ClientRequest $request): ClientResponse
-	{
-		if ($this->fake !== null) {
-			return ($this->fake)($request);
-		}
-
-		$handle = $this->handle($request);
-		$content = (string) curl_exec($handle);
-		return $this->response($request, $handle, $content);
-	}
-
-	/**
-	 * Sends them at once. Each reply keeps its request's key. A failed connection gives status 0, as with send().
+	 * A string body goes as it is, so pass its Content-Type. An array goes as multipart form data, which can hold CURLFile uploads. A redirect or an error status is a normal reply, and a connection that fails or times out gives status 0, with the error as the body. A header with a line break or NUL in it throws an InvalidArgumentException.
 	 *
-	 * @template K of array-key
-	 * @param array<K, ClientRequest> $requests
-	 * @return array<K, ClientResponse>
+	 * @param string|array<string, mixed> $body
+	 * @param array<string, string> $headers
 	 */
-	public function sendAll(array $requests): array
+	public function send(string $method, string $url, string|array $body = '', array $headers = []): ClientResponse
 	{
-		if ($this->fake !== null) {
-			return array_map($this->fake, $requests);
-		}
+		$headers = array_change_key_case($headers);
 
-		$multi = curl_multi_init();
-		curl_multi_setopt($multi, CURLMOPT_MAX_HOST_CONNECTIONS, 6);
-
-		$pairs = [];
-		foreach ($requests as $key => $request) {
-			$handle = $this->handle($request);
-			$pairs[$key] = [$request, $handle];
-			curl_multi_add_handle($multi, $handle);
-		}
-
-		$running = 0;
-		do {
-			$status = curl_multi_exec($multi, $running);
-			if ($running > 0) {
-				curl_multi_select($multi);
+		// curl sends a header as it's given, so a line break in one would start another.
+		foreach ($headers as $name => $value) {
+			if (preg_match('/[\r\n\0]/', "{$name}{$value}") === 1) {
+				throw new \InvalidArgumentException("Header {$name} has a line break or NUL in it");
 			}
-		} while ($running > 0 && $status === CURLM_OK);
-
-		// Reading each request's message fills in its curl_errno() and curl_error().
-		foreach ($pairs as $_) {
-			curl_multi_info_read($multi);
 		}
 
-		$responses = [];
-		foreach ($pairs as $key => [$request, $handle]) {
-			$content = (string) curl_multi_getcontent($handle);
-			$responses[$key] = $this->response($request, $handle, $content);
+		if ($this->fake !== null) {
+			return ($this->fake)($method, $url, $body, $headers);
 		}
 
-		return $responses;
+		$handle = $this->handle($method, $url, $body, $headers);
+		$content = (string) curl_exec($handle);
+		return $this->response($method, $url, $handle, $content);
 	}
 
 	/**
-	 * Answers every request with $answer instead of curl, for tests.
+	 * [] sends [] and new stdClass() sends {}. Without $data, there's no body.
 	 *
-	 * @param \Closure(ClientRequest): ClientResponse $answer
+	 * @param array<string, string> $headers
+	 * @throws \JsonException When $data can't be encoded.
+	 */
+	public function json(string $method, string $url, mixed $data = null, array $headers = []): ClientResponse
+	{
+		if ($data === null) {
+			return $this->send($method, $url, '', $headers);
+		}
+
+		$json = Data::toJson($data);
+		return $this->send($method, $url, $json, ['content-type' => 'application/json', ...$headers]);
+	}
+
+	/**
+	 * @param array<array-key, mixed> $data
+	 * @param array<string, string> $headers
+	 */
+	public function form(string $method, string $url, array $data, array $headers = []): ClientResponse
+	{
+		$form = Data::toForm($data);
+		return $this->send($method, $url, $form, ['content-type' => 'application/x-www-form-urlencoded', ...$headers]);
+	}
+
+	/**
+	 * Answers every request with $answer instead of curl, for tests. It gets the method, URL, body and headers, with header names in lowercase.
+	 *
+	 * @param \Closure(string, string, string|array<string, mixed>, array<string, string>): ClientResponse $answer
 	 */
 	public function fake(\Closure $answer): self
 	{
@@ -85,11 +80,13 @@ final class HttpClient
 		return $this;
 	}
 
-	private function handle(ClientRequest $request): \CurlHandle
+	/**
+	 * @param string|array<string, mixed> $body
+	 * @param array<string, string> $headers
+	 */
+	private function handle(string $method, string $url, string|array $body, array $headers): \CurlHandle
 	{
-		$headers = $request->headers;
-
-		if (is_string($request->body) && !array_key_exists('content-type', $headers)) {
+		if (is_string($body) && !array_key_exists('content-type', $headers)) {
 			$headers['content-type'] = '';
 		}
 
@@ -99,33 +96,33 @@ final class HttpClient
 			$lines[] = "{$name}: {$value}";
 		}
 
-		$handle = curl_init($request->url);
+		$handle = curl_init($url);
 
 		curl_setopt_array($handle, [
-			CURLOPT_CUSTOMREQUEST => $request->method,
+			CURLOPT_CUSTOMREQUEST => $method,
 			CURLOPT_HTTPHEADER => $lines,
 			CURLOPT_RETURNTRANSFER => true,
 			CURLOPT_HEADER => true,
 			CURLOPT_TIMEOUT => $this->timeout,
 			CURLOPT_ENCODING => '',
-			CURLOPT_NOBODY => $request->method === 'HEAD',
+			CURLOPT_NOBODY => $method === 'HEAD',
 			CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
 		]);
 
-		$hasBody = $request->body !== '' && $request->body !== [];
+		$hasBody = $body !== '' && $body !== [];
 
 		// Some servers refuse a POST, PUT or PATCH without a Content-Length, so an empty one still sends 0.
-		if ($hasBody || in_array($request->method, ['POST', 'PUT', 'PATCH'], true)) {
-			curl_setopt($handle, CURLOPT_POSTFIELDS, $request->body);
+		if ($hasBody || in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
+			curl_setopt($handle, CURLOPT_POSTFIELDS, $body);
 		}
 
 		return $handle;
 	}
 
-	private function response(ClientRequest $request, \CurlHandle $handle, string $content): ClientResponse
+	private function response(string $method, string $url, \CurlHandle $handle, string $content): ClientResponse
 	{
 		if (curl_errno($handle) !== 0) {
-			$error = "{$request->method} {$request->url} failed: " . curl_error($handle);
+			$error = "{$method} {$url} failed: " . curl_error($handle);
 			return new ClientResponse($error, 0, []);
 		}
 
@@ -148,15 +145,7 @@ final class HttpClient
 			$received[$name][] = trim(substr($line, $colon + 1));
 		}
 
-		$headers = [];
-		foreach ($received as $name => $values) {
-			if (count($values) === 1) {
-				$values = $values[0];
-			}
-
-			$headers[$name] = $values;
-		}
-
+		$headers = array_map(fn(array $values) => count($values) === 1 ? $values[0] : $values, $received);
 		$status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
 		return new ClientResponse(substr($content, $size), $status, $headers);
 	}

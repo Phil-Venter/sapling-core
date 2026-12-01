@@ -38,9 +38,7 @@ final readonly class ClientResponse
 	 */
 	public function data(string|int ...$keys): Value
 	{
-		// A Content-Type sent twice is a list, and the first one counts.
-		$type = $this->header('content-type');
-		$contentType = $type->string($type->get(0)->string());
+		$contentType = $this->header('content-type')->string();
 		return new Value(Data::decode($this->body, $contentType))->get(...$keys);
 	}
 }

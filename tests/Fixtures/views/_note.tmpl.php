@@ -1,0 +1,1 @@
+<?= $this->yield('', 'No body') ?>|<?= $this->yield('footer', 'No footer') ?>

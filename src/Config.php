@@ -17,7 +17,7 @@ final readonly class Config
 	/**
 	 * Runs config.php with $env, which holds .env and the real environment variables.
 	 *
-	 * @throws \RuntimeException When a line in .env isn't KEY=value.
+	 * @throws \RuntimeException When .env can't be read or a line in it isn't KEY=value.
 	 */
 	public static function load(string $configFile, string $envFile): self
 	{

@@ -29,10 +29,16 @@ function captureErrorLog(Closure $fn): array
 		ini_set('error_log', (string) $previous);
 	}
 
-	$lines = file($log, FILE_IGNORE_NEW_LINES);
+	// Each entry starts with PHP's timestamp, and a crash's trace runs over several lines.
+	$entries = preg_split(
+		'/^(?=\[\d{2}-[A-Z][a-z]{2}-\d{4} )/m',
+		(string) file_get_contents($log),
+		-1,
+		PREG_SPLIT_NO_EMPTY,
+	);
 	unlink($log);
 
-	return [$result, $lines];
+	return [$result, array_map(rtrim(...), (array) $entries)];
 }
 
 /**

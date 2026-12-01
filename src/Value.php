@@ -62,13 +62,9 @@ final readonly class Value
 	 */
 	public function enum(\BackedEnum $default): \BackedEnum
 	{
-		$value = $this->text();
+		$value = $this->string((string) $default->value);
 		if (is_int($default->value)) {
-			$value = $this->filter(FILTER_VALIDATE_INT);
-		}
-
-		if (!is_int($value) && !is_string($value)) {
-			return $default;
+			$value = $this->int($default->value);
 		}
 
 		/** @var T|null $case */
@@ -83,7 +79,7 @@ final readonly class Value
 	 */
 	public function items(): array
 	{
-		return array_map(fn(mixed $item): self => new self($item), $this->rawArray());
+		return array_map(fn(mixed $item) => new self($item), $this->rawArray());
 	}
 
 	/**

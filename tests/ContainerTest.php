@@ -42,6 +42,22 @@ test('a Closure factory runs once, on first get()', function () {
 	expect($first)->toBe($second);
 });
 
+test('a factory that threw can run again', function () {
+	$container = new Container();
+	$calls = 0;
+	$container->set(Clock::class, function () use (&$calls) {
+		$calls++;
+		if ($calls === 1) {
+			throw new RuntimeException('not yet');
+		}
+
+		return new Clock();
+	});
+
+	expect(fn() => $container->get(Clock::class))->toThrow(RuntimeException::class, 'not yet');
+	expect($container->get(Clock::class))->toBeInstanceOf(Clock::class);
+});
+
 test('an unresolvable scalar parameter names the class and the parameter', function () {
 	expect(fn() => new Container()->get(NeedsName::class))
 		->toThrow(LogicException::class, 'Cannot autowire $name in ' . NeedsName::class);

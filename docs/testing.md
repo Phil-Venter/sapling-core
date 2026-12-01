@@ -115,24 +115,23 @@ expect($next->container->get(Session::class)->getFlash('notice')->string())->toB
 
 ## Faking other services
 
-`fake()` makes the app's [HTTP client](http-client.md) answer every request with a closure instead of curl. The closure gets each `ClientRequest`, and can answer by its URL or record what was sent:
+`fake()` makes the app's [HTTP client](http-client.md) answer every request with a closure instead of curl. The closure gets each request's method, URL, body and headers, with header names in lowercase. It can leave out the ones it doesn't need, and answer by the URL or record what was sent:
 
 ```php
-use Sapling\Client\ClientRequest;
 use Sapling\Client\ClientResponse;
 use Sapling\Client\HttpClient;
 use Sapling\Http\Request;
 
 $app = testApp();
 
-$app->container->get(HttpClient::class)->fake(function (ClientRequest $request): ClientResponse {
+$app->container->get(HttpClient::class)->fake(function (string $method, string $url): ClientResponse {
     return new ClientResponse('{"status":true}', 200, ['Content-Type' => 'application/json']);
 });
 
 $response = $app->handle(new Request('POST', '/billing/charge'));
 ```
 
-The client keeps the timeout `bootstrap.php` gave it, and `sendAll()` calls the closure once per request.
+The client keeps the timeout `bootstrap.php` gave it.
 
 ## Running a command
 
@@ -162,7 +161,7 @@ test('notes:prune deletes old notes', function () {
 });
 ```
 
-A command that asks a question reads its answers from the stream passed as `Console`'s second argument, such as one opened on `php://memory`. `error()` writes to standard error, which the buffer doesn't catch.
+`error()` writes to standard error, which the buffer doesn't catch.
 
 ## Method reference
 
@@ -172,5 +171,5 @@ A command that asks a question reads its answers from the stream passed as `Cons
 | `$app->runCommand($console)` | Runs a command and returns its exit code |
 | `$client->fake($answer)` | Answers every request with the closure `$answer` instead of curl. Returns the client |
 | `new Request($method, $path, ...)` | A request built by hand, with named arguments for `query`, `input`, `headers`, `cookies`, `files`, `body` and `ip` |
-| `new Console($argv, $input = null)` | A command's input, read from `$argv`. `ask()` reads answers from `$input` when you pass one |
+| `new Console($argv)` | A command's input, read from `$argv` |
 | `new ClientResponse($body, $status, $headers)` | A reply built by hand, for a fake to return |

@@ -9,7 +9,6 @@
     - [Named slots](#named-slots)
 - [Layouts](#layouts)
 - [Sharing data with every template](#sharing-data-with-every-template)
-- [Templates next to their classes](#templates-next-to-their-classes)
 - [When something is wrong](#when-something-is-wrong)
 - [Method reference](#method-reference)
 
@@ -100,7 +99,7 @@ Pieces that several pages share, such as a navigation bar, go in their own file,
 <?= $this->render('_nav', ['active' => 'notes']) ?>
 ```
 
-A partial sees the variables you pass it and the [shared](#sharing-data-with-every-template) ones, but not the page's.
+A partial sees the variables you pass it and the [shared](#sharing-data-with-every-template) ones, but not the page's, and inside a component it doesn't see the component's slots either.
 
 ## Components
 
@@ -141,7 +140,7 @@ A component can take more than one piece of content. `slot()` with only a name c
 <footer><?= $this->yield('footer') ?></footer>
 ```
 
-`slot()` with a value sets the slot to it. `yield()` takes a default for a slot that wasn't set:
+`slot()` with a value sets the slot to that value as it is, unescaped. A component decides whether each slot holds HTML or a value, and escapes the values with `e()`, as the [layout](#layouts) below does for its title. `yield()` takes a default for a slot that wasn't set or captured only whitespace:
 
 ```php
 <?php $this->slot('scripts', ['/notes.js']) ?>
@@ -209,25 +208,10 @@ $view->share('flash', function (string $key) use ($app): string {
 
 If a variable passed to `render()` has the same name as a shared one, the one passed to `render()` wins.
 
-## Templates next to their classes
-
-A feature's templates can sit next to its actions instead of in `views/`, since [`scan()`](app.md#scanning-a-folder) skips `.tmpl.php` files. Register the folder under a prefix in `bootstrap.php`:
-
-```php
-$view = $app->container->get(Template::class);
-$view->prefix('notes', __DIR__ . '/app/Notes');
-```
-
-`notes::list` then finds `app/Notes/list.tmpl.php`, in `render()` and `component()`:
-
-```php
-return Response::html($this->view->render('notes::list', ['notes' => $notes]));
-```
-
 ## When something is wrong
 
 - A missing template throws a `RuntimeException`.
-- An unknown prefix, an unclosed component or slot, `end()` with nothing open, or `slot()` outside a component throws a `LogicException`.
+- An unclosed component or slot, `end()` with nothing open, or `slot()` outside a component throws a `LogicException`. A partial can't close or fill a component its caller opened, so `end()` or `slot()` there throws too.
 
 ## Method reference
 
@@ -238,7 +222,6 @@ return Response::html($this->view->render('notes::list', ['notes' => $notes]));
 | `slot($name)` and `end()` | Capture everything printed between them as a named slot |
 | `slot($name, $content)` | Sets a named slot of the component it's in |
 | `yield()` | Inside a component, returns its default slot |
-| `yield($name, $default = null)` | Inside a component, returns a named slot, or `$default` when it wasn't set |
+| `yield($name, $default = null)` | Inside a component, returns a named slot, or `$default` when it wasn't set or captured only whitespace |
 | `share($key, $value)` | Makes a value available to every template rendered after this |
-| `prefix($prefix, $dir)` | Makes `prefix::name` find templates in `$dir` |
 | `new Template($dir, $suffix = 'tmpl.php')` | Finds templates in `$dir` ending in `.{$suffix}`. `App` registers one for `views/` |

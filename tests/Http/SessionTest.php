@@ -115,3 +115,9 @@ test('a stale session id gets one new cookie', function () {
 	expect($response['body'])->toBe('1');
 	expect(headerValues($response, 'Set-Cookie'))->toHaveCount(1);
 });
+
+test('a second Session uses the session already started', function () {
+	new Session()->set('user', 7);
+
+	expect(new Session()->get('user')->int())->toBe(7);
+});

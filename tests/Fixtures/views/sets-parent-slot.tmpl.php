@@ -1,0 +1,1 @@
+<?php $this->component('_card', ['title' => 'x']) ?><?= $this->render('_sets-slot') ?><?php $this->end() ?>

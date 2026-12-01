@@ -7,9 +7,6 @@ namespace Sapling;
  */
 final class Template
 {
-	/** @var array<string, string> */
-	private array $prefixes = [];
-
 	/** @var array<string, mixed> */
 	private array $shared = [];
 
@@ -22,15 +19,7 @@ final class Template
 	/**
 	 * Templates are $dir/{name}.{$suffix}, such as views/notes.tmpl.php.
 	 */
-	public function __construct(private string $dir, private string $suffix = 'tmpl.php') {}
-
-	/**
-	 * Lets prefix::name find templates in another folder, as in prefix('notes', __DIR__ . '/app/Notes') for render('notes::list').
-	 */
-	public function prefix(string $prefix, string $dir): void
-	{
-		$this->prefixes[$prefix] = $dir;
-	}
+	public function __construct(private readonly string $dir, private readonly string $suffix = 'tmpl.php') {}
 
 	/**
 	 * Inside a template, it returns a partial to print, as in <?= $this->render('_nav') ?>.
@@ -41,31 +30,7 @@ final class Template
 	 */
 	public function render(string $template, array $data = []): string
 	{
-		$level = ob_get_level();
-		$opened = count($this->open);
-
-		ob_start();
-		try {
-			$this->build($template, $data + $this->shared);
-			if (count($this->open) < $opened) {
-				throw new \LogicException("end() in {$template} closes a component or slot it didn't open");
-			}
-
-			$unclosed = $this->open[$opened] ?? null;
-			if ($unclosed !== null) {
-				$kind = ucfirst($unclosed['kind']);
-				throw new \LogicException("{$kind} {$unclosed['name']} in {$template} has no end()");
-			}
-		} catch (\Throwable $e) {
-			while (ob_get_level() > $level) {
-				ob_end_clean();
-			}
-
-			array_splice($this->open, $opened);
-			throw $e;
-		}
-
-		return (string) ob_get_clean();
+		return $this->capture($template, $data, []);
 	}
 
 	/**
@@ -108,23 +73,28 @@ final class Template
 		}
 
 		$content = (string) ob_get_clean();
+		// A capture of only whitespace leaves the slot unset, so yield()'s default applies.
+		$blank = trim($content) === '';
+
 		if ($open['kind'] === 'slot') {
-			$component = $this->openComponent();
-			$this->open[$component]['slots'][$open['name']] = $content;
+			if (!$blank) {
+				$component = $this->openComponent();
+				$this->open[$component]['slots'][$open['name']] = $content;
+			}
+
 			return;
 		}
 
-		$outer = $this->slots;
-		$this->slots = ['' => $content, ...$open['slots']];
-		try {
-			echo $this->render($open['name'], $open['data']);
-		} finally {
-			$this->slots = $outer;
+		$slots = $open['slots'];
+		if (!$blank) {
+			$slots += ['' => $content];
 		}
+
+		echo $this->capture($open['name'], $open['data'], $slots);
 	}
 
 	/**
-	 * A slot of the component being rendered, or $default when it wasn't set. yield() is the default slot, and yield('title') a named one.
+	 * A slot of the component being rendered, or $default when it wasn't set or captured only whitespace. yield() is the default slot, and yield('title') a named one.
 	 */
 	public function yield(string $name = '', mixed $default = null): mixed
 	{
@@ -140,40 +110,52 @@ final class Template
 	}
 
 	/**
+	 * @param array<string, mixed> $data
+	 * @param array<string, mixed> $slots
+	 * @throws \RuntimeException
+	 */
+	private function capture(string $template, array $data, array $slots): string
+	{
+		$level = ob_get_level();
+		$open = $this->open;
+		$outer = $this->slots;
+		// An empty list stops a partial reaching its caller's component.
+		$this->open = [];
+		$this->slots = $slots;
+
+		ob_start();
+		try {
+			$this->build($template, $data + $this->shared);
+			$unclosed = $this->open[0] ?? null;
+			if ($unclosed !== null) {
+				$kind = ucfirst($unclosed['kind']);
+				throw new \LogicException("{$kind} {$unclosed['name']} in {$template} has no end()");
+			}
+
+			return (string) ob_get_clean();
+		} finally {
+			while (ob_get_level() > $level) {
+				ob_end_clean();
+			}
+
+			$this->open = $open;
+			$this->slots = $outer;
+		}
+	}
+
+	/**
 	 * @param array<string, mixed> $__data
 	 * @throws \RuntimeException
 	 */
 	private function build(string $__template, array $__data): void
 	{
+		$__file = "{$this->dir}/{$__template}.{$this->suffix}";
+		if (!is_file($__file)) {
+			throw new \RuntimeException("Template not found: {$__file}");
+		}
+
 		extract($__data, EXTR_SKIP);
-		require $this->file($__template);
-	}
-
-	/** @throws \RuntimeException */
-	private function file(string $template): string
-	{
-		$dir = $this->dir;
-		$name = $template;
-		$separator = strpos($template, '::');
-
-		if ($separator !== false) {
-			$prefix = substr($template, 0, $separator);
-			$name = substr($template, $separator + 2);
-
-			if (!array_key_exists($prefix, $this->prefixes)) {
-				throw new \LogicException("Unknown template prefix {$prefix} in {$template}");
-			}
-
-			$dir = $this->prefixes[$prefix];
-		}
-
-		$file = "{$dir}/{$name}.{$this->suffix}";
-
-		if (!is_file($file)) {
-			throw new \RuntimeException("Template not found: {$file}");
-		}
-
-		return $file;
+		require $__file;
 	}
 
 	private function openComponent(): int

@@ -22,7 +22,6 @@ final readonly class RunMigrations
 
 	/**
 	 * @throws \RuntimeException When a migration fails. It's rolled back, and the ones before it stay recorded.
-	 * @throws \Throwable
 	 */
 	public function __invoke(Console $console): int
 	{
@@ -31,14 +30,6 @@ final readonly class RunMigrations
 
 		foreach ($ran as $name) {
 			$console->line("Migrated {$name}");
-		}
-
-		foreach ($migrations->all() as $name => $ranAt) {
-			if ($ranAt !== null) {
-				continue;
-			}
-
-			$console->line("Skipped {$name}, it's empty");
 		}
 
 		if ($ran === []) {

@@ -89,12 +89,6 @@ test('POST _method can switch only to PUT, PATCH or DELETE', function (
 	'an array, ignored without a warning' => ['POST', ['DELETE'], 'POST'],
 ]);
 
-test('a crafted array never reaches a string field', function () {
-	$request = new Request('POST', '/notes', input: ['body' => ['x']]);
-
-	expect($request->data('body')->string('fallback'))->toBe('fallback');
-});
-
 test('a JSON request through php -S reaches the action intact', function () {
 	$body = '{"name":"Ann"}';
 	$response = httpRequest(

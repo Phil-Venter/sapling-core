@@ -61,10 +61,10 @@ describe('boot()', function () {
 		expect([$set, $kept])->toBe(['Africa/Johannesburg', 'Africa/Johannesburg']);
 	});
 
-	test('an unknown timezone stops the boot', function () {
-		expect(fn() => App::boot(BOOT, new Config(['timezone' => 'Mars/Olympus'])))
-			->toThrow(DateInvalidTimeZoneException::class, 'Mars/Olympus');
-	});
+	test('a timezone that is not a name stops the boot', function (string $timezone) {
+		expect(fn() => App::boot(BOOT, new Config(['timezone' => $timezone])))
+			->toThrow(DateInvalidTimeZoneException::class, $timezone);
+	})->with(['Mars/Olympus', '+02:00', 'CEST']);
 
 	test('configures the built-in services from the config', function () {
 		$key = base64_encode(random_bytes(32));
@@ -146,7 +146,6 @@ describe('registering in code', function () {
 
 		expect($response->body)->toBe('Hello Ann');
 		expect($response->headers['X-Route'])->toBe('yes');
-		expect(runInApp($app, 'routes:list'))->toBe([0, "GET  /hello/:name  Closure\n"]);
 	});
 
 	test('a command can be a closure registered in code', function () {
@@ -328,6 +327,15 @@ describe('errors', function () {
 		],
 	]);
 
+	test('a warning silenced with @ is not a crash', function () {
+		$app = new App(FIXTURES);
+		$app->router->add('GET', '/quiet', fn() => Response::text((string) @file_get_contents('/nowhere')));
+
+		[$response] = captureErrorLog(fn() => $app->handle(new Request('GET', '/quiet')));
+
+		expect($response->status)->toBe(200);
+	});
+
 	test('a 5xx response an action returns is not logged', function () {
 		$app = new App(FIXTURES);
 		$app->router->add('GET', '/busy', fn() => Response::text('Busy', 503));
@@ -338,18 +346,13 @@ describe('errors', function () {
 		expect($log)->toBe([]);
 	});
 
-	test('debug mode shows an escaped trace', function () {
+	test('debug mode answers with the trace as plain text', function () {
 		[$response] = captureErrorLog(fn() => scannedApp(debug: true)->handle(new Request('GET', '/fails')));
 
 		expect($response->status)->toBe(500);
-		expect($response->headers['Content-Type'])->toBe('text/html; charset=utf-8');
-		expect($response->body)->toContain('<h1>RuntimeException</h1>');
-		expect($response->body)->toContain('boom &lt;script&gt;');
-		expect($response->body)->toContain('Fails.php:');
-		expect($response->body)->toContain('<span class="here">');
-		expect($response->body)->toMatch('#<summary>\d+ frame\(s\)</summary>#');
-		expect(explode('<details', $response->body)[0])->toContain('Fails-&gt;__invoke()');
-		expect($response->body)->not->toContain('<script>');
+		expect($response->headers['Content-Type'])->toBe('text/plain; charset=utf-8');
+		expect($response->body)->toStartWith('RuntimeException: boom <script>');
+		expect($response->body)->toContain('Fails->__invoke(');
 	});
 
 	test('handle() puts the previous error handler back', function () {
@@ -372,17 +375,6 @@ describe('errors', function () {
 
 		expect([$response['status'], $response['body']])->toBe([200, 'still works']);
 	});
-
-	test('a crash in a package logs the line of your code that led there', function (string $base) {
-		$app = new App($base);
-		$app->router->add('GET', '/report', require FIXTURES . '/missing-download.php');
-
-		[, $log] = captureErrorLog(fn() => $app->handle(new Request('GET', '/report')));
-
-		expect($log[0])->toContain('File not found: /no/such/report.pdf in ');
-		expect($log[0])->toContain('src/Http/Response.php:');
-		expect($log[0])->toEndWith(' from ' . FIXTURES . '/missing-download.php:5');
-	})->with(['without' => FIXTURES, 'with' => FIXTURES . '/']);
 });
 
 describe('paths', function () {
@@ -507,7 +499,7 @@ describe('onError() for crashes', function () {
 
 		[$response] = captureErrorLog(fn() => $app->handle(new Request('GET', '/boom')));
 
-		expect($response->body)->toContain('<h1>RuntimeException</h1>');
+		expect($response->body)->toStartWith('RuntimeException: boom');
 	});
 
 	test('a crash in the error handler falls back to a plain 500', function (string $path, array $logged) {
@@ -580,17 +572,6 @@ describe('testing', function () {
 	});
 });
 
-describe('debug page', function () {
-	test('an app closure is shown by its relative file', function (string $base) {
-		$app = new App($base, debug: true);
-		$app->router->add('GET', '/closure', require FIXTURES . '/closure-route.php');
-
-		[$response] = captureErrorLog(fn() => $app->handle(new Request('GET', '/closure')));
-
-		expect(explode('<details', $response->body)[0])->toContain('{closure:closure-route.php:3}()');
-	})->with(['without' => FIXTURES, 'with' => FIXTURES . '/']);
-});
-
 describe('commands', function () {
 	test('a warning in a command prints its trace once', function () {
 		$result = runConsole(['crash']);
@@ -601,7 +582,7 @@ describe('commands', function () {
 		expect($result['stderr'])->toContain('Stack trace:');
 	});
 
-	test('a crashed command logs one line when error_log is set', function (string $command, string $error) {
+	test('a crashed command is logged when error_log is set', function (string $command, string $error) {
 		$log = (string) tempnam(sys_get_temp_dir(), 'sapling-log');
 
 		try {
@@ -668,6 +649,7 @@ describe('commands', function () {
 			->toBe("Commands:\n  commands:list  List every command\n\n  crash          Trigger a warning\n  fail           Exit with code 3\n  greet          Say hello to arg 0\n  misconfigured  Throw an InvalidArgumentException, as a bug does\n\n  routes:list    List every route and its class\n\n  send-file      Send the file at arg 0\n");
 	})->with([
 		'no command, which runs commands:list' => [[], 0, ''],
+		'--help without a command' => [['--help'], 0, ''],
 		'an unknown command' => [['nope'], 1, "Unknown command: nope\n"],
 	]);
 });

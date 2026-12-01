@@ -25,3 +25,11 @@ test('migrations:new refuses a name with nothing usable in it', function () {
 	expect($code)->toBe(1);
 	expect(is_dir("{$this->dir}/database/migrations"))->toBeFalse();
 });
+
+test('migrations:new adds to a folder that already exists', function () {
+	mkdir("{$this->dir}/database/migrations", recursive: true);
+
+	[$code] = runInApp($this->app, 'migrations:new', 'add notes');
+
+	expect($code)->toBe(0);
+});

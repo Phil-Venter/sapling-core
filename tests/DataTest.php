@@ -21,6 +21,7 @@ test('decode() picks the format by Content-Type', function (string $type, string
 	expect(Data::decode($body, $type))->toBe($data);
 })->with([
 	'json' => ['application/json; charset=utf-8', '{"a":1}', ['a' => 1]],
+	'case and spacing' => ['Application/JSON ; charset=utf-8', '{"a":1}', ['a' => 1]],
 	'json suffix' => ['application/problem+json', '{"title":"x"}', ['title' => 'x']],
 	'form' => ['application/x-www-form-urlencoded', 'a=1&b%5B%5D=2', ['a' => '1', 'b' => ['2']]],
 	'empty' => ['application/json', '', null],

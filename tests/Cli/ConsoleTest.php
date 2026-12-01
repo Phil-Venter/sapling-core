@@ -43,27 +43,6 @@ test('every word after -- is an argument', function () {
 	expect($console->flag('not-a-flag'))->toBeFalse();
 });
 
-test('ask() prints the question and reads the trimmed answer', function (
-	string $input,
-	?string $answer,
-	string $printed,
-) {
-	$answers = fopen('php://memory', 'r+');
-	fwrite($answers, $input);
-	rewind($answers);
-	$console = new Console(['bin/console', 'notes:prune'], $answers);
-
-	ob_start();
-	$value = $console->ask('Delete them?');
-
-	expect(ob_get_clean())->toBe($printed);
-	expect($value->raw)->toBe($answer);
-})->with([
-	'an answer' => ["  yes \n", 'yes', 'Delete them? '],
-	'a blank answer' => ["\n", null, 'Delete them? '],
-	'the end of input, which ends the line' => ['', null, "Delete them? \n"],
-]);
-
 test('table() lines up columns by characters', function () {
 	$console = new Console(['bin/console', 'cafes:list']);
 

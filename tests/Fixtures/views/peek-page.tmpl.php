@@ -1,0 +1,1 @@
+<?php $this->component('_wrap') ?>body<?= $this->render('_peek') ?><?php $this->end() ?>

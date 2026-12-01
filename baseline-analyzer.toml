@@ -9,12 +9,6 @@ count = 1
 [[issues]]
 file = "src/App.php"
 code = "mixed-argument"
-message = "Invalid argument type for argument #1 of `DateTimeZone::__construct`: expected `string`, but found `nonnull`."
-count = 1
-
-[[issues]]
-file = "src/App.php"
-code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `Sapling\Crypto::__construct`: expected `string`, but found `mixed`.'
 count = 1
 
@@ -190,16 +184,4 @@ count = 2
 file = "src/Value.php"
 code = "mixed-return-statement"
 message = 'Could not infer a precise return type for function `Sapling\Value::filter`. Saw type `mixed`.'
-count = 1
-
-[[issues]]
-file = "src/functions.php"
-code = "less-specific-nested-argument-type"
-message = "Argument type mismatch for argument #2 of `implode`: expected `array<array-key, Stringable|null|scalar>|null`, but provided type `array<array-key, mixed>` is less specific."
-count = 1
-
-[[issues]]
-file = "src/functions.php"
-code = "mixed-assignment"
-message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
 count = 1

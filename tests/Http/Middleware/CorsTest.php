@@ -48,6 +48,7 @@ test('Cors refuses origins that could never match', function (array $origins, bo
 	],
 	'capitals' => [['https://App.example'], false, 'needs scheme://host[:port] in lowercase'],
 	'no scheme' => [['app.example'], false, 'needs scheme://host[:port] in lowercase'],
+	'a trailing newline' => [["https://app.example\n"], false, 'needs scheme://host[:port] in lowercase'],
 	'* with credentials' => [['*'], true, 'Cannot use cors_credentials with cors_origins *'],
 ]);
 
@@ -91,7 +92,7 @@ test('a preflight varies on the request headers it echoes', function () {
 
 	expect($plain->headers)->toMatchArray([
 		'Access-Control-Max-Age' => '7200',
-		'Vary' => 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers',
+		'Vary' => 'Access-Control-Request-Method, Access-Control-Request-Headers, Origin',
 	]);
 	expect($plain->headers)->not->toHaveKey('Access-Control-Allow-Headers');
 	expect($withHeaders->headers['Access-Control-Allow-Headers'])->toBe('content-type, x-csrf-token');
@@ -107,7 +108,7 @@ test('a preflight from an unlisted site is a 403', function () {
 	]));
 
 	expect($refused->status)->toBe(403);
-	expect($refused->headers['Vary'])->toBe('Origin, Access-Control-Request-Method, Access-Control-Request-Headers');
+	expect($refused->headers['Vary'])->toBe('Access-Control-Request-Method, Access-Control-Request-Headers, Origin');
 	expect($refused->headers)->not->toHaveKey('Access-Control-Allow-Origin');
 });
 

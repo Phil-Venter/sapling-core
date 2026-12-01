@@ -1,7 +1,6 @@
 <?php
 
 use Sapling\App;
-use Sapling\Http\Router;
 
 test('routes:list shows method, path and class for every route', function () {
 	$app = scannedApp();
@@ -10,7 +9,7 @@ test('routes:list shows method, path and class for every route', function () {
 	$lines = explode("\n", trim($output));
 
 	expect($code)->toBe(0);
-	expect($lines)->toHaveCount(count($app->container->get(Router::class)->all()));
+	expect($lines)->toHaveCount(count($app->router->all()));
 	expect($output)->toMatch('#^GET\s+/guarded\s+Sapling\\\\Tests\\\\Fixtures\\\\Scan\\\\Guarded$#m');
 });
 

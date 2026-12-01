@@ -15,7 +15,6 @@ use Sapling\Cli\Commands\NewMigration;
 use Sapling\Cli\Commands\RunMigrations;
 use Sapling\Cli\Console;
 use Sapling\Cli\UsageException;
-use Sapling\Http\DebugPage;
 use Sapling\Http\HttpException;
 use Sapling\Http\Middleware\Cors;
 use Sapling\Http\Middleware\Csrf;
@@ -72,7 +71,7 @@ final class App
 	/**
 	 * Builds the app from its config: debug mode, the timezone, trusted proxies, Session, Crypto, SecurityHeaders, Cors, Csrf and the migrations commands.
 	 *
-	 * @throws \DateInvalidTimeZoneException When the timezone setting isn't a known timezone.
+	 * @throws \DateInvalidTimeZoneException When the timezone setting isn't a timezone name.
 	 */
 	public static function boot(string $basePath, Config $config): self
 	{
@@ -80,8 +79,12 @@ final class App
 		$timezone = $config->get('timezone', null);
 
 		if ($timezone !== null) {
-			$zone = new \DateTimeZone($timezone);
-			date_default_timezone_set($zone->getName());
+			// DateTimeZone also takes an offset or an abbreviation, which date_default_timezone_set() refuses with only a notice.
+			if (!in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
+				throw new \DateInvalidTimeZoneException("Unknown timezone: {$timezone}");
+			}
+
+			date_default_timezone_set($timezone);
 		}
 
 		$app->trustedProxies = $config->get('trusted_proxies', []);
@@ -106,7 +109,7 @@ final class App
 	/**
 	 * An absolute path inside the app, such as path('views').
 	 */
-	public function path(string $relative = ''): string
+	public function path(string $relative): string
 	{
 		$relative = ltrim($relative, '/\\');
 		return "{$this->basePath}/{$relative}";
@@ -127,7 +130,7 @@ final class App
 		/** @var \SplFileInfo $file */
 		foreach (new \RecursiveIteratorIterator($directory) as $file) {
 			$name = $file->getBasename('.php');
-			if ($file->getExtension() !== 'php' || preg_match('/^[A-Z]/', $name) !== 1 || str_contains($name, '.')) {
+			if ($file->getExtension() !== 'php' || preg_match('/^[A-Z]/', $name) !== 1) {
 				continue;
 			}
 
@@ -197,7 +200,7 @@ final class App
 	public function run(): void
 	{
 		if (PHP_SAPI === 'cli') {
-			$console = new Console($_SERVER['argv'] ?? []);
+			$console = new Console($_SERVER['argv']);
 			exit($this->runCommand($console));
 		}
 
@@ -262,7 +265,7 @@ final class App
 			return Console::FAILURE;
 		} catch (\Throwable $e) {
 			if (ini_get('error_log') !== '') {
-				new CrashLog($this->basePath)->write("command {$name}", $e);
+				CrashLog::write("command {$name}", $e);
 			}
 
 			$console->error((string) $e);
@@ -291,14 +294,14 @@ final class App
 			return $this->resolve($layer)($request, $next);
 		} catch (HttpException $e) {
 			if ($e->status >= 500) {
-				new CrashLog($this->basePath)->write("{$request->method} {$request->path}", $e);
+				CrashLog::write("{$request->method} {$request->path}", $e);
 			}
 
 			return $this->answerError($e, $request);
 		} catch (\Throwable $e) {
-			new CrashLog($this->basePath)->write("{$request->method} {$request->path}", $e);
+			CrashLog::write("{$request->method} {$request->path}", $e);
 			if ($this->debug) {
-				return Response::html(DebugPage::render($e, $this->basePath), 500);
+				return Response::text("{$e}", 500);
 			}
 
 			return $this->answerError(new HttpException(500, previous: $e), $request);
@@ -330,9 +333,9 @@ final class App
 
 			return $response;
 		} catch (\Throwable $crash) {
-			new CrashLog($this->basePath)->write("{$request->method} {$request->path}", $crash);
+			CrashLog::write("{$request->method} {$request->path}", $crash);
 			if ($this->debug) {
-				return Response::html(DebugPage::render($crash, $this->basePath), 500);
+				return Response::text("{$crash}", 500);
 			}
 
 			return Response::text('Internal Server Error', 500);

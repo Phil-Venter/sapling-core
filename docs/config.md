@@ -92,7 +92,7 @@ $lifetime = $config->get('session_lifetime', 0);
 | Setting | What it does | When it's missing |
 | --- | --- | --- |
 | `debug` | Turns on [debug mode](errors.md#debug-mode), which shows a stack trace for a crash | Off |
-| `timezone` | PHP's default timezone, such as `UTC` or `Africa/Johannesburg`. An unknown name throws a `DateInvalidTimeZoneException` | php.ini decides |
+| `timezone` | PHP's default timezone, such as `UTC` or `Africa/Johannesburg`. Anything else, such as `+02:00` or `CEST`, throws a `DateInvalidTimeZoneException` | php.ini decides |
 | `session_lifetime` | Seconds the [session](sessions.md#how-long-a-session-lasts) cookie and an idle session last | php.ini decides |
 | `app_key` | The key [`Crypto`](encryption.md) encrypts with | `Crypto` throws when it's first used |
 | `cors_origins` | Sites that can call the app from a browser, for [`Cors` and `Csrf`](middleware.md#built-in-middleware) | None |
