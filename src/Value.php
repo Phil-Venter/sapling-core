@@ -26,10 +26,15 @@ final readonly class Value
 	}
 
 	/**
-	 * '12' is 12, while '12abc' and '1.5' give the default.
+	 * '12' and 12.0 are 12, while '12abc' and '1.5' give the default.
 	 */
 	public function int(int $default = 0): int
 	{
+		// A whole float from 1e14 up casts to a string such as 1.0E+14, which filter_var() refuses.
+		if (is_float($this->raw) && $this->raw === floor($this->raw) && abs($this->raw) < PHP_INT_MAX) {
+			return (int) $this->raw;
+		}
+
 		$int = $this->filter(FILTER_VALIDATE_INT);
 		return is_int($int) ? $int : $default;
 	}

@@ -48,13 +48,14 @@ final readonly class Config
 				continue;
 			}
 
-			$equals = strpos($line, '=');
-			if ($equals === false) {
+			$equals = (int) strpos($line, '=');
+			$key = trim(substr($line, 0, $equals));
+
+			if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $key) !== 1) {
 				$number = $index + 1;
 				throw new \RuntimeException("Expected KEY=value in {$file} on line {$number}");
 			}
 
-			$key = trim(substr($line, 0, $equals));
 			$env[$key] = self::envValue(trim(substr($line, $equals + 1)));
 		}
 

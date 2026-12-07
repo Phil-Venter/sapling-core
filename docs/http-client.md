@@ -50,7 +50,7 @@ $me = $this->http->send('GET', 'https://api.example.com/me', headers: ['Authoriz
 $this->http->json('PATCH', 'https://api.example.com/users/7', $changes, ['Content-Type' => 'application/merge-patch+json']);
 ```
 
-A header whose name or value has a line break or a NUL byte in it throws an `InvalidArgumentException`.
+A header whose name or value has a line break or a NUL byte in it throws an `InvalidArgumentException`, and so does a method that isn't one uppercase word, such as `get`.
 
 ### Uploading files
 
@@ -145,7 +145,7 @@ A redirect comes back as the reply, as an error status does. To follow one, send
 
 | Method | What it does |
 | --- | --- |
-| `send($method, $url, $body = '', $headers = [])` | Sends a request and returns the reply as a `ClientResponse`. A string body goes as it is, and an array as multipart form data. A failed connection comes back as status 0, with the error as its body. Throws `InvalidArgumentException` for a header with a line break or NUL in it |
+| `send($method, $url, $body = '', $headers = [])` | Sends a request and returns the reply as a `ClientResponse`. A string body goes as it is, and an array as multipart form data. A failed connection comes back as status 0, with the error as its body. Throws `InvalidArgumentException` for a method that isn't one uppercase word, or a header with a line break or NUL in it |
 | `json($method, $url, $data = null, $headers = [])` | Sends `$data` as JSON, or no body without data. Throws `JsonException` when `$data` can't be encoded |
 | `form($method, $url, $data, $headers = [])` | Sends `$data` as a URL-encoded form |
 | `fake($answer)` | Answers every request with the closure `$answer` instead of curl, for [tests](testing.md#faking-other-services). Returns the client |

@@ -31,7 +31,8 @@ final class Router
 	public function add(string $method, string $path, string|object $action, array $middleware = []): void
 	{
 		$method = strtoupper($method);
-		$segments = explode('/', trim($path, '/'));
+		$tidy = (string) preg_replace('#/+#', '/', $path);
+		$segments = explode('/', trim($tidy, '/'));
 		$path = '/' . implode('/', $segments);
 		$kinds = '';
 		$shape = [];

@@ -25,7 +25,7 @@ final readonly class Console
 	public array $flags;
 
 	/**
-	 * --name=value is an option and --name is a flag, with one dash or two. The first other word is the command and the rest are arguments, as are a number such as -5 and every word after --.
+	 * --name=value is an option and --name is a flag, with one dash or two. The first other word is the command and the rest are arguments, as are a lone -, a number such as -5 and every word after --.
 	 *
 	 * @param list<string> $argv
 	 */
@@ -44,7 +44,7 @@ final readonly class Console
 		}
 
 		foreach ($words as $word) {
-			if (!str_starts_with($word, '-') || is_numeric($word)) {
+			if (!str_starts_with($word, '-') || $word === '-' || is_numeric($word)) {
 				$args[] = $word;
 				continue;
 			}

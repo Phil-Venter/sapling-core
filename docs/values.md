@@ -62,7 +62,7 @@ new Value('1.5')->int();     // 0
 new Value('1.5')->float();   // 1.5
 ```
 
-Codes with leading zeros, such as zip codes, need `string()`, since `filter_var()` doesn't treat `'007'` or `'1e3'` as whole numbers. `int()` reads an int-backed enum case as its value.
+Codes with leading zeros, such as zip codes, need `string()`, since `filter_var()` doesn't treat `'007'` or `'1e3'` as whole numbers. `int()` reads a whole float, such as `2.0` or `1e15` decoded from JSON, as its int, and an int-backed enum case as its value.
 
 ### Booleans
 

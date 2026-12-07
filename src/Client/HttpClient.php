@@ -18,13 +18,17 @@ final class HttpClient
 	public function __construct(private readonly int $timeout = 30) {}
 
 	/**
-	 * A string body goes as it is, so pass its Content-Type. An array goes as multipart form data, which can hold CURLFile uploads. A redirect or an error status is a normal reply, and a connection that fails or times out gives status 0, with the error as the body. A header with a line break or NUL in it throws an InvalidArgumentException.
+	 * A string body goes as it is, so pass its Content-Type. An array goes as multipart form data, which can hold CURLFile uploads. A redirect or an error status is a normal reply, and a connection that fails or times out gives status 0, with the error as the body. A method that isn't one uppercase word, or a header with a line break or NUL in it, throws an InvalidArgumentException.
 	 *
 	 * @param string|array<string, mixed> $body
 	 * @param array<string, string> $headers
 	 */
 	public function send(string $method, string $url, string|array $body = '', array $headers = []): ClientResponse
 	{
+		if (preg_match('/^[A-Z]+$/D', $method) !== 1) {
+			throw new \InvalidArgumentException("{$method} isn't a method");
+		}
+
 		$headers = array_change_key_case($headers);
 
 		// curl sends a header as it's given, so a line break in one would start another.

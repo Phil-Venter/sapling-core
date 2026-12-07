@@ -76,7 +76,7 @@ There's no scheduler built in, and commands that should run regularly go in the 
 
 ## Input
 
-`Console` reads the words after the command name in three ways. `--name=value` is an option, `--name` on its own is a flag, and any other word is an argument. One dash works as two, which makes `-n` the flag `n`, while a number such as `-5` is still an argument. Every word after `--` is an argument, even one that starts with dashes.
+`Console` reads the words after the command name in three ways. `--name=value` is an option, `--name` on its own is a flag, and any other word is an argument. One dash works as two, which makes `-n` the flag `n`, while a lone `-`, the usual name for standard input, and a number such as `-5` are still arguments. Every word after `--` is an argument, even one that starts with dashes.
 
 ### Arguments
 

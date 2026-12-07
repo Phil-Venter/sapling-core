@@ -344,11 +344,7 @@ final class App
 
 	private function throwOnError(int $severity, string $message, string $file, int $line): bool
 	{
-		if (!(error_reporting() & $severity)) {
-			return false;
-		}
-
-		if (in_array($severity, [E_DEPRECATED, E_USER_DEPRECATED], true)) {
+		if (!(error_reporting() & $severity) || in_array($severity, [E_DEPRECATED, E_USER_DEPRECATED], true)) {
 			return false;
 		}
 

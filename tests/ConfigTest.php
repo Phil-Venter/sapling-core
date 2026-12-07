@@ -35,10 +35,18 @@ test('load() passes .env values to config.php as strings', function () {
 	expect($config->get('included'))->toBe('dev');
 });
 
-test('a line in the env file that is not KEY=value throws', function () {
-	expect(fn() => Config::load(CONFIG_FIXTURES . '/config.php', CONFIG_FIXTURES . '/broken.env'))
-		->toThrow(RuntimeException::class, 'Expected KEY=value in ' . CONFIG_FIXTURES . '/broken.env on line 2');
-});
+test('a line in the env file that is not KEY=value throws', function (string $line) {
+	$file = tempDir() . '/.env';
+	file_put_contents($file, "APP_ENV=dev\n{$line}\n");
+
+	expect(fn() => Config::load(CONFIG_FIXTURES . '/config.php', $file))
+		->toThrow(RuntimeException::class, "Expected KEY=value in {$file} on line 2");
+})->with([
+	'no equals sign' => ['NOT A SETTING'],
+	'an export prefix' => ['export APP_ENV=dev'],
+	'no key' => ['=dev'],
+	'a key starting with a digit' => ['1KEY=dev'],
+]);
 
 test('real environment variables win over the env file', function () {
 	putenv('APP_ENV=production');

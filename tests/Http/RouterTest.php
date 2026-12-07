@@ -91,6 +91,13 @@ test('a path with two params gives each its value', function () {
 	expect($router->match('GET', '/users/3/notes/7')['params'])->toBe(['user' => '3', 'note' => '7']);
 });
 
+test('a route path loses its repeated slashes, as a request path does', function () {
+	$router = new Router();
+	$router->add('GET', '/notes//:id', 'ShowNote');
+
+	expect($router->match('GET', '/notes/7')['params'])->toBe(['id' => '7']);
+});
+
 test('a param never matches an empty segment', function () {
 	$router = new Router();
 	$router->add('GET', '/:slug', 'Page');

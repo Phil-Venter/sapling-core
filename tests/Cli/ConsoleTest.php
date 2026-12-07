@@ -35,6 +35,13 @@ test('one dash names an option or a flag as two do', function () {
 	expect($console->args)->toBe(['-5']);
 });
 
+test('a lone dash is an argument', function () {
+	$console = new Console(['bin/console', 'notes:import', '-']);
+
+	expect($console->args)->toBe(['-']);
+	expect($console->flags)->toBe([]);
+});
+
 test('every word after -- is an argument', function () {
 	$console = new Console(['bin/console', 'notes:add', 'first', '--', '--not-a-flag', '--x=1']);
 

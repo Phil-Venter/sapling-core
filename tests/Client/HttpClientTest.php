@@ -93,6 +93,14 @@ test('a header with a line break or NUL in it is refused', function (array $head
 	'NUL' => [['X-Id' => "1\0"]],
 ]);
 
+test('a method that is not one uppercase word is refused', function (string $method) {
+	expect(fn() => $this->client->send($method, '/'))
+		->toThrow(InvalidArgumentException::class, "{$method} isn't a method");
+})->with([
+	'a line break' => ["GET\r\nX-Injected: yes"],
+	'lowercase' => ['get'],
+]);
+
 test('send() passes a string body and its Content-Type as they are', function () {
 	$headers = ['X-Test' => 'header value', 'Content-Type' => 'application/json'];
 	$json = Data::toJson(['name' => 'Ann']);
