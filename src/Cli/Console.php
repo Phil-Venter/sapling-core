@@ -132,8 +132,8 @@ final readonly class Console
 		foreach ($rows as $row) {
 			$cells = [];
 			foreach ($row as $column => $cell) {
-				$padding = ($widths[$column] ?? 0) - (int) preg_match_all('/./su', $cell);
-				$cells[] = $cell . str_repeat(' ', max(0, $padding));
+				$padding = $widths[$column] - (int) preg_match_all('/./su', $cell);
+				$cells[] = $cell . str_repeat(' ', $padding);
 			}
 
 			$this->line(rtrim(implode('  ', $cells)));

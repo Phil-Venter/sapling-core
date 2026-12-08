@@ -79,6 +79,24 @@ message = 'Possible argument type mismatch for argument #1 of `Sapling\App::add`
 count = 1
 
 [[issues]]
+file = "src/Cli/Console.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `str_repeat`: expected `non-negative-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "src/Cli/Console.php"
+code = "possibly-null-operand"
+message = "Left operand in arithmetic operation might be `null` (type `non-negative-int|null`)."
+count = 1
+
+[[issues]]
+file = "src/Cli/Console.php"
+code = "possibly-undefined-int-array-index"
+message = "Possibly undefined array key `non-negative-int` accessed on `array<non-negative-int, non-negative-int>`."
+count = 1
+
+[[issues]]
 file = "src/Config.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `Sapling\Config::__construct`: expected `array<string, mixed>`, but found `mixed`.'
