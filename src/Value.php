@@ -3,7 +3,7 @@
 namespace Sapling;
 
 /**
- * A value from outside the app, such as a form field, query parameter, cookie or command-line option, read as the type you need. A value that's missing, or can't be read as that type, gives the default.
+ * A value from outside the app, such as a form field, query parameter, cookie or command-line option, read as the type you need. A value that's missing, or can't be read as that type, gives the default, and a null default tells it apart from a real value.
  */
 final readonly class Value
 {
@@ -19,16 +19,20 @@ final readonly class Value
 
 	/**
 	 * Casts numbers, Stringable objects and backed enums. A boolean gives the default.
+	 *
+	 * @return ($default is null ? string|null : string)
 	 */
-	public function string(string $default = ''): string
+	public function string(?string $default = ''): ?string
 	{
 		return $this->text() ?? $default;
 	}
 
 	/**
 	 * '12' and 12.0 are 12, while '12abc' and '1.5' give the default.
+	 *
+	 * @return ($default is null ? int|null : int)
 	 */
-	public function int(int $default = 0): int
+	public function int(?int $default = 0): ?int
 	{
 		// A whole float from 1e14 up casts to a string such as 1.0E+14, which filter_var() refuses.
 		if (is_float($this->raw) && $this->raw === floor($this->raw) && abs($this->raw) < PHP_INT_MAX) {
@@ -39,7 +43,10 @@ final readonly class Value
 		return is_int($int) ? $int : $default;
 	}
 
-	public function float(float $default = 0.0): float
+	/**
+	 * @return ($default is null ? float|null : float)
+	 */
+	public function float(?float $default = 0.0): ?float
 	{
 		$float = $this->filter(FILTER_VALIDATE_FLOAT);
 		return is_float($float) ? $float : $default;
@@ -47,8 +54,10 @@ final readonly class Value
 
 	/**
 	 * '1', 'true', 'on' and 'yes' are true, and '0', 'false', 'off', 'no' and '' are false.
+	 *
+	 * @return ($default is null ? bool|null : bool)
 	 */
-	public function bool(bool $default = false): bool
+	public function bool(?bool $default = false): ?bool
 	{
 		if (is_bool($this->raw)) {
 			return $this->raw;
@@ -85,6 +94,19 @@ final readonly class Value
 	public function items(): array
 	{
 		return array_map(fn(mixed $item) => new self($item), $this->rawArray());
+	}
+
+	/**
+	 * Each item of an array as the closure reads it, leaving out null, as from int(null) for an item that isn't a whole number. Anything that isn't an array gives [].
+	 *
+	 * @template T
+	 * @param \Closure(self): (T|null) $fn
+	 * @return list<T>
+	 */
+	public function map(\Closure $fn): array
+	{
+		$read = array_map($fn, $this->items());
+		return array_values(array_filter($read, fn(mixed $item) => $item !== null));
 	}
 
 	/**

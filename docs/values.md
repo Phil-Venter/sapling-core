@@ -33,7 +33,7 @@ Everything in Sapling that hands you outside data returns a `Value`:
 
 ## Reading a value
 
-Call the method for the type you need, right where you read the value. Each one takes a default of that type, and nothing throws:
+Call the method for the type you need, right where you read the value. Each one takes a default of that type, or [`null`](#missing-and-required-values), and nothing throws:
 
 ```php
 $id = $request->param('id')->int();
@@ -74,13 +74,17 @@ $remember = $request->data('remember')->bool();
 
 ### Arrays
 
-`items()` returns each item of an array as a `Value`, under its key, and `[]` for anything that isn't an array. Here `tags[]=php&tags[]=sql` becomes a list of strings:
+`map()` reads each item of an array with a closure that's given the item as a `Value`, and returns a list of what it reads, leaving out `null`. Give the reader `null` as its default and an item that can't be read drops out, as `abc` does when `ids[]=3&ids[]=abc&ids[]=7` becomes `[3, 7]`. An enum's `tryFrom()` gives `null` for a value that matches no case. Anything that isn't an array gives `[]`:
 
 ```php
 use Sapling\Value;
 
-$tags = array_map(fn(Value $tag): string => $tag->string(), $request->query('tags')->items());
+$ids = $request->data('ids')->map(fn(Value $id) => $id->int(null));
+$tags = $request->query('tags')->map(fn(Value $tag) => $tag->string(null));
+$statuses = $request->query('status')->map(fn(Value $status) => Status::tryFrom($status->string()));
 ```
+
+`items()` returns the items as `Value`s without reading them, for a loop that reads several keys from each, as in [Nested data](#nested-data).
 
 `rawArray()` returns the array as it arrived, or the default for anything else. Its items aren't checked, and a visitor's `tags[][]=x` puts an array where you expect a string. Use it to pass an array on whole, as when [keeping the filters](requests.md#the-query-string) in a link to the next page.
 
@@ -116,7 +120,13 @@ foreach ($reply->data('items')->items() as $item) {
 
 ## Missing and required values
 
-A default can't tell you whether a value was sent, since `string()` gives `''` for an empty field and a missing one alike. When the difference matters, `$value->raw` holds the value as it arrived, or `null` when it's missing:
+A default can't tell you whether a value was sent, since `string()` gives `''` for an empty field and a missing one alike. When the difference matters, pass `null` as the default, and a value that's missing or can't be read as that type gives `null`:
+
+```php
+$id = $request->param('id')->int(null);
+```
+
+`$value->raw` holds the value as it arrived, and is `null` only when it's missing:
 
 ```php
 $editing = $request->param('id')->raw !== null;
@@ -152,6 +162,7 @@ $port = $settings->get('server', 'port')->int(8080);
 | `bool($default = false)` | `true` for `'1'`, `'true'`, `'on'` and `'yes'`, and `false` for `'0'`, `'false'`, `'off'`, `'no'` and `''` |
 | `enum($default)` | The case of the default's enum with this value, or the default when no case has it |
 | `items()` | Each item of an array as a `Value`, under its key, or `[]` when it isn't an array |
+| `map($fn)` | A list of what the closure reads from each item of an array, without `null`, or `[]` when it isn't an array |
 | `get(...$keys)` | An array key or public property, as a `Value`. More keys read deeper, and no key gives the same value |
 | `rawArray($default = [])` | The array as it arrived, with its items unchecked, or the default for anything else |
 | `$value->raw` | The value as it arrived, or `null` when it's missing. Read-only |

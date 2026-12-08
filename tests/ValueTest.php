@@ -88,6 +88,15 @@ test('items() wraps each item in a Value under its key', function () {
 	expect(new Value('pen')->items())->toBe([]);
 });
 
+test('map() leaves out null', function () {
+	$ids = new Value(['a' => '3', 'b' => ['x'], 'c' => 'abc', 'd' => '0', 'e' => 7])->map(
+		fn(Value $id) => $id->int(null),
+	);
+
+	expect($ids)->toBe([3, 0, 7]);
+	expect(new Value('3')->map(fn(Value $id) => $id->int()))->toBe([]);
+});
+
 test('wrapping a Value twice changes nothing', function () {
 	$twice = new Value(new Value('Ann'));
 
