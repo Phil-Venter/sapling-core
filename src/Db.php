@@ -128,6 +128,10 @@ final readonly class Db
 		$statement = $this->pdo->prepare($sql);
 
 		foreach ($params as $key => $value) {
+			if ($value instanceof \BackedEnum) {
+				$value = $value->value;
+			}
+
 			$type = match (true) {
 				is_int($value) => \PDO::PARAM_INT,
 				is_bool($value) => \PDO::PARAM_BOOL,

@@ -1,6 +1,8 @@
 <?php
 
 use Sapling\Db;
+use Sapling\Tests\Fixtures\Filter;
+use Sapling\Tests\Fixtures\Priority;
 
 beforeEach(function () {
 	$this->dir = tempDir();
@@ -60,6 +62,16 @@ test('an int or a bool is bound as that type', function () {
 	expect($types)->toBe(['int' => 'integer', 'bool' => 'integer', 'string' => 'text', 'missing' => 'null']);
 	expect($this->db->value('SELECT count(*) FROM notes WHERE length(body) > ?', [2])->int())->toBe(1);
 	expect($this->db->value('SELECT count(*) FROM notes WHERE id = :id', ['id' => 1])->int())->toBe(1);
+});
+
+test('a backed enum is bound as its value', function () {
+	$row = $this->db->one('SELECT ? AS int, typeof(?) AS type, ? AS string', [
+		Priority::High,
+		Priority::High,
+		Filter::Open,
+	]);
+
+	expect($row)->toBe(['int' => 1, 'type' => 'integer', 'string' => 'open']);
 });
 
 test('transaction() commits the closure\'s writes', function (bool $committed) {
