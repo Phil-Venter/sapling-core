@@ -116,27 +116,36 @@ final readonly class Console
 	}
 
 	/**
-	 * Prints rows as columns, lined up and two spaces apart. An empty row prints a blank line.
+	 * Prints rows as columns, lined up and two spaces apart. A backed enum prints its value. An empty row prints a blank line.
 	 *
-	 * @param list<list<string>> $rows
+	 * @param list<list<string|int|float|\Stringable|\BackedEnum|null>> $rows
 	 */
 	public function table(array $rows): void
 	{
+		$table = [];
 		$widths = [];
-		foreach ($rows as $row) {
-			foreach ($row as $column => $cell) {
-				$widths[$column] = max($widths[$column] ?? 0, (int) preg_match_all('/./su', $cell));
-			}
-		}
-
 		foreach ($rows as $row) {
 			$cells = [];
 			foreach ($row as $column => $cell) {
-				$padding = $widths[$column] - (int) preg_match_all('/./su', $cell);
-				$cells[] = $cell . str_repeat(' ', $padding);
+				if ($cell instanceof \BackedEnum) {
+					$cell = $cell->value;
+				}
+
+				$cells[$column] = "{$cell}";
+				$widths[$column] = max($widths[$column] ?? 0, (int) preg_match_all('/./su', $cells[$column]));
 			}
 
-			$this->line(rtrim(implode('  ', $cells)));
+			$table[] = $cells;
+		}
+
+		foreach ($table as $cells) {
+			$padded = [];
+			foreach ($cells as $column => $cell) {
+				$padding = $widths[$column] - (int) preg_match_all('/./su', $cell);
+				$padded[] = $cell . str_repeat(' ', $padding);
+			}
+
+			$this->line(rtrim(implode('  ', $padded)));
 		}
 	}
 }

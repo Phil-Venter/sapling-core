@@ -178,6 +178,8 @@ A response can't be changed once it's made, so `withHeader()` returns a copy wit
 return Response::json($note)->withHeader('Cache-Control', 'no-store');
 ```
 
+A backed enum is sent as its value.
+
 > [!NOTE]
 > On PHP 8.5, ignoring the result of `withHeader()` raises a warning, which Sapling turns into a crash.
 

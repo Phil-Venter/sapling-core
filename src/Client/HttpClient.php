@@ -21,7 +21,7 @@ final class HttpClient
 	 * A string body goes as it is, so pass its Content-Type. An array goes as multipart form data, which can hold CURLFile uploads. A redirect or an error status is a normal reply, and a connection that fails or times out gives status 0, with the error as the body. A method that isn't one uppercase word, or a header with a line break or NUL in it, throws an InvalidArgumentException.
 	 *
 	 * @param string|array<string, mixed> $body
-	 * @param array<string, string> $headers
+	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 */
 	public function send(string $method, string $url, string|array $body = '', array $headers = []): ClientResponse
 	{
@@ -29,20 +29,25 @@ final class HttpClient
 			throw new \InvalidArgumentException("{$method} isn't a method");
 		}
 
-		$headers = array_change_key_case($headers);
+		$sent = [];
+		foreach (array_change_key_case($headers) as $name => $value) {
+			if ($value instanceof \BackedEnum) {
+				$value = $value->value;
+			}
 
-		// curl sends a header as it's given, so a line break in one would start another.
-		foreach ($headers as $name => $value) {
+			// curl sends a header as it's given, so a line break in one would start another.
 			if (preg_match('/[\r\n\0]/', "{$name}{$value}") === 1) {
 				throw new \InvalidArgumentException("Header {$name} has a line break or NUL in it");
 			}
+
+			$sent[$name] = "{$value}";
 		}
 
 		if ($this->fake !== null) {
-			return ($this->fake)($method, $url, $body, $headers);
+			return ($this->fake)($method, $url, $body, $sent);
 		}
 
-		$handle = $this->handle($method, $url, $body, $headers);
+		$handle = $this->handle($method, $url, $body, $sent);
 		$content = (string) curl_exec($handle);
 		return $this->response($method, $url, $handle, $content);
 	}
@@ -50,7 +55,7 @@ final class HttpClient
 	/**
 	 * [] sends [] and new stdClass() sends {}. Without $data, there's no body.
 	 *
-	 * @param array<string, string> $headers
+	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 * @throws \JsonException When $data can't be encoded.
 	 */
 	public function json(string $method, string $url, mixed $data = null, array $headers = []): ClientResponse
@@ -65,7 +70,7 @@ final class HttpClient
 
 	/**
 	 * @param array<array-key, mixed> $data
-	 * @param array<string, string> $headers
+	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 */
 	public function form(string $method, string $url, array $data, array $headers = []): ClientResponse
 	{

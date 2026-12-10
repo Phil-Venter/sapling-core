@@ -121,7 +121,7 @@ $console->line("Deleted {$deleted} notes.");
 $console->error('No such user.');
 ```
 
-`table()` prints rows as columns, lined up two spaces apart. An empty row prints a blank line:
+`table()` prints rows as columns, lined up two spaces apart, with a backed enum as its value. An empty row prints a blank line:
 
 ```php
 $console->table([

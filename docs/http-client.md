@@ -50,7 +50,7 @@ $me = $this->http->send('GET', 'https://api.example.com/me', headers: ['Authoriz
 $this->http->json('PATCH', 'https://api.example.com/users/7', $changes, ['Content-Type' => 'application/merge-patch+json']);
 ```
 
-A header whose name or value has a line break or a NUL byte in it throws an `InvalidArgumentException`, and so does a method that isn't one uppercase word, such as `get`.
+A backed enum is sent as its value. A header whose name or value has a line break or a NUL byte in it throws an `InvalidArgumentException`, and so does a method that isn't one uppercase word, such as `get`.
 
 ### Uploading files
 

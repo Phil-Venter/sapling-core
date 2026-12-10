@@ -36,7 +36,7 @@ Without a message, the response uses the standard phrase for the status, such as
 Some statuses come with a header, such as `Retry-After` for a 503, which `abort()` takes as its third argument:
 
 ```php
-abort(503, 'Down for maintenance.', ['Retry-After' => '600']);
+abort(503, 'Down for maintenance.', ['Retry-After' => 600]);
 ```
 
 ## Showing your own error page

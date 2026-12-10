@@ -4,7 +4,7 @@ if (!function_exists('abort')) {
 	/**
 	 * Stops the request with an HTTP error, as in abort(404).
 	 *
-	 * @param array<string, string> $headers
+	 * @param array<string, string|int|float|Stringable|BackedEnum> $headers
 	 * @throws Sapling\Http\HttpException Always.
 	 */
 	function abort(int $status, ?string $message = null, array $headers = [], ?Throwable $previous = null): never

@@ -30,7 +30,7 @@ final class HttpException extends \RuntimeException
 	/**
 	 * Without a message, the standard phrase for the status, such as Not Found, or Error for one it doesn't know.
 	 *
-	 * @param array<string, string> $headers
+	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 */
 	public function __construct(
 		public readonly int   $status,

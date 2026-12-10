@@ -3,6 +3,7 @@
 use Sapling\Client\ClientResponse;
 use Sapling\Client\HttpClient;
 use Sapling\Data;
+use Sapling\Tests\Fixtures\Filter;
 
 function serverUrl(string $path): string
 {
@@ -83,6 +84,13 @@ test('a Content-Type you pass replaces the default, whatever its case', function
 	[, $sent] = sentBy(fn(HttpClient $http) => $http->json('PUT', '/', ['name' => 'Ann'], $headers));
 
 	expect($sent)->toBe(['content-type' => 'application/merge-patch+json']);
+});
+
+test('a header can be an int or a backed enum', function () {
+	$headers = ['X-Page' => 2, 'X-Filter' => Filter::Open];
+	[, $sent] = sentBy(fn(HttpClient $http) => $http->send('GET', '/', headers: $headers));
+
+	expect($sent)->toBe(['x-page' => '2', 'x-filter' => 'open']);
 });
 
 test('a header with a line break or NUL in it is refused', function (array $headers) {

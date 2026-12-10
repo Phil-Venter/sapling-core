@@ -2,6 +2,8 @@
 
 use Sapling\Cli\Console;
 use Sapling\Cli\UsageException;
+use Sapling\Tests\Fixtures\Filter;
+use Sapling\Tests\Fixtures\Priority;
 
 test('parses the command, options, flags and args', function () {
 	$console = new Console(['bin/console', 'notes:prune', '--days=7', '--dry-run', 'x']);
@@ -57,6 +59,18 @@ test('table() lines up columns by characters', function () {
 	$console->table([['Café', 'open'], ['Bar', 'closed'], [], ['Diner', 'open']]);
 
 	expect(ob_get_clean())->toBe("Café   open\nBar    closed\n\nDiner  open\n");
+});
+
+test('table() prints numbers, backed enums and null', function () {
+	$console = new Console(['bin/console', 'cafes:list']);
+
+	ob_start();
+	$console->table([
+		['Café', Priority::High, 4.5],
+		['Bar',  Filter::Open,   null],
+	]);
+
+	expect(ob_get_clean())->toBe("Café  1     4.5\nBar   open\n");
 });
 
 test('table() leaves no spaces at the end of a line', function () {

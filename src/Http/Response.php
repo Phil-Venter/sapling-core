@@ -13,9 +13,9 @@ final class Response
 	public private(set) ?string $file = null;
 
 	/**
-	 * Use html(), text(), json(), redirect() or file() for the common cases.
+	 * Use html(), text(), json(), redirect() or file() for the common cases. A backed enum header is sent as its value.
 	 *
-	 * @param array<string, string|list<string>> $headers
+	 * @param array<string, string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum>> $headers
 	 */
 	public function __construct(
 		public private(set) string $body = '',
@@ -81,10 +81,10 @@ final class Response
 	/**
 	 * A copy with the header set, replacing any of the same name, ignoring case.
 	 *
-	 * @param string|list<string> $value
+	 * @param string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum> $value
 	 */
 	#[\NoDiscard('the original response is unchanged')]
-	public function withHeader(string $name, string|array $value): self
+	public function withHeader(string $name, string|int|float|\Stringable|\BackedEnum|array $value): self
 	{
 		$copy = clone $this;
 		$copy->headers = array_filter(
@@ -114,7 +114,15 @@ final class Response
 	{
 		foreach ($this->headers as $name => $values) {
 			$replace = strcasecmp($name, 'Set-Cookie') !== 0;
-			foreach ((array) $values as $value) {
+			if (!is_array($values)) {
+				$values = [$values];
+			}
+
+			foreach ($values as $value) {
+				if ($value instanceof \BackedEnum) {
+					$value = $value->value;
+				}
+
 				header("{$name}: {$value}", $replace);
 				$replace = false;
 			}

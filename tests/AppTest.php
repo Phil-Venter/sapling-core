@@ -544,9 +544,9 @@ describe('onError() for crashes', function () {
 		expect($log[0])->toContain($logged);
 	})->with([
 		'a handler that returns nothing' => [fn() => null, [], 'GET / failed: TypeError: '],
-		'a header that isn\'t a string' => [
+		'a header that\'s a bool' => [
 			fn(HttpException $e) => Response::text('Slow down', $e->status),
-			['Retry-After' => 30],
+			['Retry-After' => true],
 			'GET / failed: TypeError: ',
 		],
 	]);

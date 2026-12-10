@@ -42,6 +42,13 @@ test('a Location header keeps the status it came with', function () {
 	expect(headerValues($response, 'Location'))->toBe(['/jobs/1']);
 });
 
+test('a header can be an int or a backed enum', function () {
+	$response = httpRequest('POST', '/jobs');
+
+	expect(headerValues($response, 'Retry-After'))->toBe(['5']);
+	expect(headerValues($response, 'X-Priority'))->toBe(['1']);
+});
+
 test('several Set-Cookie values each get their own line', function () {
 	$response = httpRequest('GET', '/cookies');
 

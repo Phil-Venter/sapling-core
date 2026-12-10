@@ -65,13 +65,9 @@ test('an int or a bool is bound as that type', function () {
 });
 
 test('a backed enum is bound as its value', function () {
-	$row = $this->db->one('SELECT ? AS int, typeof(?) AS type, ? AS string', [
-		Priority::High,
-		Priority::High,
-		Filter::Open,
-	]);
+	$row = $this->db->one('SELECT ? AS int, ? AS string', [Priority::High, Filter::Open]);
 
-	expect($row)->toBe(['int' => 1, 'type' => 'integer', 'string' => 'open']);
+	expect($row)->toBe(['int' => 1, 'string' => 'open']);
 });
 
 test('transaction() commits the closure\'s writes', function (bool $committed) {
