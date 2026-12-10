@@ -384,6 +384,18 @@ describe('paths', function () {
 		expect($app->basePath)->toBe(FIXTURES);
 		expect($app->path('views'))->toBe(FIXTURES . '/views');
 	});
+
+	test('a middleware prefix matches the path decoded', function (string $prefix, string $path) {
+		$app = scannedApp();
+		$app->middleware(GlobalOne::class, prefix: $prefix);
+
+		$headers = $app->handle(new Request('GET', $path))->headers;
+
+		expect($headers)->toHaveKey('X-Global-One');
+	})->with([
+		'an encoded path' => ['/notes', '/%6Eotes/7'],
+		'an encoded prefix' => ['/%6Eotes', '/notes/7'],
+	]);
 });
 
 describe('crashes', function () {

@@ -56,7 +56,7 @@ final readonly class Config
 				throw new \RuntimeException("Expected KEY=value in {$file} on line {$number}");
 			}
 
-			$env[$key] = self::envValue(trim(substr($line, $equals + 1)));
+			$env[$key] = self::envValue(substr($line, $equals + 1));
 		}
 
 		return $env;
@@ -65,11 +65,12 @@ final readonly class Config
 	private static function envValue(string $value): string
 	{
 		$quoted = [];
-		if (preg_match('/^(["\'])(.*?)\1(\s+#.*)?$/', $value, $quoted) === 1) {
+		if (preg_match('/^(["\'])(.*?)\1(\s+#.*)?$/', trim($value), $quoted) === 1) {
 			return $quoted[2] ?? '';
 		}
 
-		return trim((string) preg_replace('/(^|\s)#.*$/', '', $value));
+		// The value keeps its leading space until here, so KEY= # note is a comment while KEY=#secret is a value.
+		return trim((string) preg_replace('/\s#.*$/', '', $value));
 	}
 
 	/**

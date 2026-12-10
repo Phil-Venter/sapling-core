@@ -7,11 +7,15 @@ namespace Sapling\Http;
  */
 final class Router
 {
+	private const string FIXED = '0';
+
+	private const string PARAM = '1';
+
 	/**
-	 * Routes by the shape of their path, with each :param written as :. A key starts with a 0 per fixed segment and a 1 per :param, so sorting the keys tries fixed segments first.
+	 * Routes by the shape of their path, with fixed segments decoded and each :param as null. A key starts with FIXED or PARAM for each segment, and FIXED sorts before PARAM, so ksort() tries fixed segments first.
 	 *
 	 * @var array<string, array{
-	 *     segments: list<string>,
+	 *     segments: list<string|null>,
 	 *     methods: array<string, array{
 	 *         action: class-string|object,
 	 *         middleware: list<class-string|object>,
@@ -34,7 +38,7 @@ final class Router
 		$tidy = (string) preg_replace('#/+#', '/', $path);
 		$segments = explode('/', trim($tidy, '/'));
 		$path = '/' . implode('/', $segments);
-		$kinds = '';
+		$rank = '';
 		$shape = [];
 		$params = [];
 
@@ -44,13 +48,13 @@ final class Router
 
 		foreach ($segments as $segment) {
 			if (!str_starts_with($segment, ':')) {
-				$kinds .= '0';
-				$shape[] = $segment;
+				$rank .= self::FIXED;
+				$shape[] = rawurldecode($segment);
 				continue;
 			}
 
-			$kinds .= '1';
-			$shape[] = ':';
+			$rank .= self::PARAM;
+			$shape[] = null;
 			$param = substr($segment, 1);
 
 			if (in_array($param, $params, true)) {
@@ -64,7 +68,7 @@ final class Router
 			$params[] = $param;
 		}
 
-		$key = $kinds . ' ' . implode('/', $shape);
+		$key = $rank . ' ' . implode('/', $shape);
 		$taken = $this->routes[$key]['methods'][$method]['action'] ?? null;
 		if ($taken !== null) {
 			$first = is_object($taken) ? $taken::class : $taken;
@@ -141,7 +145,7 @@ final class Router
 	}
 
 	/**
-	 * @param list<string> $shape
+	 * @param list<string|null> $shape
 	 * @param list<string> $segments
 	 * @return list<string>|null
 	 */
@@ -154,8 +158,8 @@ final class Router
 				return null;
 			}
 
-			if ($expected === ':') {
-				$value = rawurldecode($segment);
+			$value = rawurldecode($segment);
+			if ($expected === null) {
 				if ($value === '' || str_contains($value, '/')) {
 					return null;
 				}
@@ -164,7 +168,7 @@ final class Router
 				continue;
 			}
 
-			if ($expected !== $segment) {
+			if ($expected !== $value) {
 				return null;
 			}
 		}

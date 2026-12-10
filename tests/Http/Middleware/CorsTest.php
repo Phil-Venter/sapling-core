@@ -3,6 +3,7 @@
 use Sapling\Http\Middleware\Cors;
 use Sapling\Http\Request;
 use Sapling\Http\Response;
+use Sapling\Tests\Fixtures\Filter;
 
 test('Cors answers a preflight before routing', function () {
 	$app = scannedApp();
@@ -37,6 +38,29 @@ test('Cors adds Origin to an existing Vary, whatever its case', function (string
 	expect($response->headers['Vary'])->toBe('Accept-Encoding, Origin');
 	expect($response->headers)->not->toHaveKey('vary');
 })->with(['Vary', 'vary']);
+
+test('Cors reads an existing Vary as text', function (mixed $vary, string $expected) {
+	$cors = new Cors(['https://app.example']);
+	$next = fn(Request $request) => new Response('ok', 200, ['Vary' => $vary]);
+
+	$response = $cors(new Request('GET', '/notes', headers: ['Origin' => 'https://app.example']), $next);
+
+	expect($response->headers['Vary'])->toBe($expected);
+})->with([
+	'a list' => [['Accept', 'Accept-Encoding'], 'Accept, Accept-Encoding, Origin'],
+	'a backed enum' => [Filter::Open, 'open, Origin'],
+	'a Stringable' => [
+		new class implements Stringable {
+			public string $name = 'property';
+
+			public function __toString(): string
+			{
+				return 'Accept';
+			}
+		},
+		'Accept, Origin',
+	],
+]);
 
 test('Cors refuses origins that could never match', function (array $origins, bool $credentials, string $message) {
 	expect(fn() => new Cors($origins, $credentials))->toThrow(InvalidArgumentException::class, $message);

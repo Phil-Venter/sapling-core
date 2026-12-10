@@ -27,6 +27,7 @@ test('load() passes .env values to config.php as strings', function () {
 		'SPACED' => 'padded value',
 		'EQUALS' => 'a=b=c',
 		'HASH' => 'not#a#comment',
+		'LEADING_HASH' => '#secret',
 		'INLINE' => 'value',
 		'QUOTED_HASH' => 'keeps # this',
 		'ONLY_COMMENT' => '',

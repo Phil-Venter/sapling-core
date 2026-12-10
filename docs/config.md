@@ -57,7 +57,7 @@ A new app from the [skeleton](../README.md#getting-started) gets one for develop
 ### How it's read
 
 - Lines are `KEY=value`, and lines starting with `#` are comments.
-- Surrounding quotes are removed. In an unquoted value, ` #` starts a comment, which makes `KEY=abc # note` read as `abc` while `KEY=a#b` stays `a#b`.
+- Surrounding quotes are removed. In an unquoted value, ` #` starts a comment, which makes `KEY=abc # note` read as `abc` while `KEY=a#b` and `KEY=#b` keep their `#`.
 - Any other line throws, such as one without `=` or `export KEY=value`. A key holds letters, digits and underscores, and doesn't start with a digit.
 - Real environment variables win over `.env`, which is optional.
 - Values only reach `config.php`, never `getenv()` or `$_ENV`.

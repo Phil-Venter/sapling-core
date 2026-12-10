@@ -96,10 +96,9 @@ final readonly class Cors
 	{
 		$headers = [];
 		if (!$this->anyOrigin) {
-			$headers['Vary'] = 'Origin';
-			if ($vary->raw !== null) {
-				$headers['Vary'] = implode(', ', (array) $vary->raw) . ', Origin';
-			}
+			$existing = $vary->rawArray([$vary->raw]);
+			$values = new Value($existing)->map(fn(Value $item) => $item->string(null));
+			$headers['Vary'] = implode(', ', [...$values, 'Origin']);
 		}
 
 		if ($allowed === null) {

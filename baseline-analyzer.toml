@@ -163,18 +163,6 @@ message = 'Could not infer a precise return type for function `Sapling\Db::one`.
 count = 1
 
 [[issues]]
-file = "src/Http/Middleware/Cors.php"
-code = "invalid-type-cast"
-message = "Casting `mixed` to `array`."
-count = 1
-
-[[issues]]
-file = "src/Http/Middleware/Cors.php"
-code = "less-specific-nested-argument-type"
-message = "Argument type mismatch for argument #2 of `implode`: expected `array<array-key, Stringable|null|scalar>|null`, but provided type `array<array-key, mixed>` is less specific."
-count = 1
-
-[[issues]]
 file = "src/Http/Request.php"
 code = "invalid-return-statement"
 message = 'Invalid return type for function `Sapling\Http\Request::readForm`: expected `array{0: array<array-key, mixed>, 1: array<array-key, mixed>}`, but found `array<int, array<array-key, mixed>>`.'

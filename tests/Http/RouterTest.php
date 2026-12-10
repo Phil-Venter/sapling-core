@@ -98,6 +98,35 @@ test('a route path loses its repeated slashes, as a request path does', function
 	expect($router->match('GET', '/notes/7')['params'])->toBe(['id' => '7']);
 });
 
+test('a fixed segment matches the path decoded', function (string $route, string $path) {
+	$router = new Router();
+	$router->add('GET', $route, 'Page');
+
+	expect($router->match('GET', $path)['action'])->toBe('Page');
+})->with([
+	'a route with UTF-8' => ['/café', '/caf%C3%A9'],
+	'a route with lowercase hex' => ['/caf%c3%a9', '/caf%C3%A9'],
+	'a path built by hand' => ['/caf%C3%A9', '/café'],
+	'a letter encoded for no reason' => ['/notes/new', '/notes/%6Eew'],
+]);
+
+test('an encoded colon starts a fixed segment, not a param', function () {
+	$router = new Router();
+	$router->add('GET', '/%3A', 'Colon');
+	$router->add('GET', '/:id', 'ShowNote');
+
+	expect($router->match('GET', '/:')['action'])->toBe('Colon');
+	expect($router->match('GET', '/7')['action'])->toBe('ShowNote');
+});
+
+test('two spellings of one path are a duplicate route', function () {
+	$router = new Router();
+	$router->add('GET', '/café', 'First');
+
+	expect(fn() => $router->add('GET', '/caf%C3%A9', 'Second'))
+		->toThrow(LogicException::class, 'Duplicate route GET /caf%C3%A9: First and Second');
+});
+
 test('a param never matches an empty segment', function () {
 	$router = new Router();
 	$router->add('GET', '/:slug', 'Page');

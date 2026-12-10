@@ -117,7 +117,7 @@ An optional fourth argument lists middleware for the route, as `#[Middleware]` d
 
 ## How routes match
 
-A route matches a path one part at a time, where a part is the text between two slashes. Slashes at either end of a route's path are ignored and repeated ones count as one, which makes `notes/:id/`, `/notes//:id` and `/notes/:id` the same route. Fixed parts are compared as browsers send them, so write a route for `/café` as `/caf%C3%A9`, with uppercase hex.
+A route matches a path one part at a time, where a part is the text between two slashes. Slashes at either end of a route's path are ignored and repeated ones count as one, which makes `notes/:id/`, `/notes//:id` and `/notes/:id` the same route. Fixed parts are compared URL-decoded, so a route for `/café` matches the `/caf%C3%A9` a browser sends, and `/caf%C3%A9` in a route means the same. A part that starts with a colon is a parameter, so write a fixed part that starts with one as `%3A`.
 
 ### Which route wins
 

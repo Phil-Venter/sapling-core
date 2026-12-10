@@ -170,13 +170,13 @@ final class App
 	}
 
 	/**
-	 * Runs around every request, in the order added. A prefix limits it to that path and the paths below it.
+	 * Runs around every request, in the order added. A prefix limits it to that path and the paths below it, compared decoded as routes are.
 	 *
 	 * @param class-string|object $middleware
 	 */
 	public function middleware(string|object $middleware, string $prefix = ''): void
 	{
-		$prefix = trim($prefix, '/');
+		$prefix = rawurldecode(trim($prefix, '/'));
 		if ($prefix !== '') {
 			$prefix = "/{$prefix}";
 		}
@@ -214,8 +214,10 @@ final class App
 	public function handle(Request $request): Response
 	{
 		$middleware = [];
+		$path = rawurldecode($request->path);
+
 		foreach ($this->middleware as $registered) {
-			if (!str_starts_with("{$request->path}/", "{$registered['prefix']}/")) {
+			if (!str_starts_with("{$path}/", "{$registered['prefix']}/")) {
 				continue;
 			}
 

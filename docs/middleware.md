@@ -132,7 +132,7 @@ $app->middleware(function (Request $request, Closure $next): Response {
 
 ### For part of the site
 
-A `prefix` limits middleware to a path and the paths below it. `/api` covers `/api/notes` but not `/apis`:
+A `prefix` limits middleware to a path and the paths below it, compared URL-decoded as [routes are](routing.md#how-routes-match). `/api` covers `/api/notes` but not `/apis`:
 
 ```php
 $app->middleware(Cors::class, prefix: '/api');
