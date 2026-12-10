@@ -100,6 +100,14 @@ final class ListUsers
 
 Like `#[Route]`, it can be repeated, with the first one outermost, so the login check runs before the admin check. Middleware added with `$app->middleware()` runs before both.
 
+For middleware with its own arguments, pass an object. It's built when the class is registered rather than by the [container](container.md), so its constructor can't ask for services such as `Session`:
+
+```php
+#[Route('GET', '/reports/:month')]
+#[Middleware(new CacheFor(300))]
+final class ShowReport
+```
+
 ## Adding routes in code
 
 For [one-file apps](app.md#one-file-apps) and tests, `$app->router->add()` adds a route in code, with a class name, an object or a closure as its action:
@@ -138,7 +146,7 @@ A path that no route fits is a 404, and a known path with the wrong method is a 
 | Method | What it does |
 | --- | --- |
 | `#[Route($method, $path)]` | Makes the class answer that method and path. Slashes at either end don't matter |
-| `#[Middleware($class)]` | Runs middleware around the class's routes. Repeat it for more, first outermost |
+| `#[Middleware($middleware)]` | Runs middleware around the class's routes. Takes a class name or an object. Repeat it for more, first outermost |
 | `$app->router->add($method, $path, $action, $middleware = [])` | Adds a route in code |
 | `$app->router->match($method, $path)` | Returns the route and its parameters. Throws a 404 or 405 `HttpException` |
 | `$app->router->all()` | Returns every route with its action's class name |

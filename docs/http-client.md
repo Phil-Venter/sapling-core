@@ -30,14 +30,14 @@ $status = $this->http->send('GET', 'https://api.example.com/status');
 `json()` and `form()` encode the data and set its `Content-Type`:
 
 ```php
-$this->http->json('POST', 'https://api.example.com/users', ['name' => 'Ann']);
-$this->http->form('POST', 'https://api.example.com/login', ['user' => 'ann', 'password' => $password]);
+$user = $this->http->json('POST', 'https://api.example.com/users', ['name' => 'Ann']);
+$login = $this->http->form('POST', 'https://api.example.com/login', ['user' => 'ann', 'password' => $password]);
 ```
 
 `json()` without data sends no body and no `Content-Type`, while `[]` sends `[]` and `new stdClass()` sends `{}`. For plain text, XML or another format, pass the body and its `Content-Type` to `send()`:
 
 ```php
-$this->http->send('PUT', 'https://api.example.com/notes/7/body', 'Buy milk', ['Content-Type' => 'text/plain; charset=utf-8']);
+$note = $this->http->send('PUT', 'https://api.example.com/notes/7/body', 'Buy milk', ['Content-Type' => 'text/plain; charset=utf-8']);
 ```
 
 ### Headers
@@ -47,7 +47,7 @@ Headers are the last argument of `send()`, `json()` and `form()`, and one you pa
 ```php
 $me = $this->http->send('GET', 'https://api.example.com/me', headers: ['Authorization' => "Bearer {$token}"]);
 
-$this->http->json('PATCH', 'https://api.example.com/users/7', $changes, ['Content-Type' => 'application/merge-patch+json']);
+$updated = $this->http->json('PATCH', 'https://api.example.com/users/7', $changes, ['Content-Type' => 'application/merge-patch+json']);
 ```
 
 A backed enum is sent as its value. A header whose name or value has a line break or a NUL byte in it throws an `InvalidArgumentException`, and so does a method that isn't one uppercase word, such as `get`.
@@ -92,6 +92,9 @@ if ($reply->status !== 200) {
     return Response::text('The forecast is unavailable.', 503);
 }
 ```
+
+> [!WARNING]
+> On PHP 8.5 and newer, calling `send()`, `json()` or `form()` without using the reply is a warning, which Sapling turns into a crash before the request goes out. Cast a call whose reply you don't need to `(void)`, as in `(void) $this->http->json('POST', $hook, $event);`.
 
 ## Retrying and caching
 

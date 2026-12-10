@@ -209,7 +209,7 @@ $app->middleware(RequireLogin::class, prefix: '/admin');  // then your own
 | Method | What it does |
 | --- | --- |
 | `$app->middleware($middleware, $prefix = '')` | Adds middleware around every request, or every request under `$prefix`. Takes a class name, an object or a closure |
-| `#[Middleware($class)]` | Runs middleware around one class's routes. Repeat it for more, first outermost |
+| `#[Middleware($middleware)]` | Runs middleware around one class's routes. Takes a class name or an object. Repeat it for more, first outermost |
 | `SecurityHeaders::POLICY` | The default content policy |
 | `new SecurityHeaders($policy = [])` | Sets the security headers and a content policy. Each directive in `$policy` replaces the default of the same name. `App::boot()` registers it with `content_policy` |
 | `new Csrf($trustedOrigins = [])` | Refuses cross-site writes, except from the sites listed. `App::boot()` registers it with `cors_origins` |

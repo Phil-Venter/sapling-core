@@ -15,6 +15,7 @@ use Sapling\Tests\Fixtures\Broken\DuplicateGreet;
 use Sapling\Tests\Fixtures\Container\CurrentUser;
 use Sapling\Tests\Fixtures\Container\Profile;
 use Sapling\Tests\Fixtures\JsonErrors;
+use Sapling\Tests\Fixtures\Labelled;
 use Sapling\Tests\Fixtures\Middleware\Deny;
 use Sapling\Tests\Fixtures\Middleware\GlobalOne;
 use Sapling\Tests\Fixtures\Middleware\GlobalTwo;
@@ -167,6 +168,15 @@ describe('registering in code', function () {
 		$edit = $app->handle(new Request('GET', '/notes/form/7'));
 
 		expect([$new->body, $edit->body])->toBe(['form for a new note', 'form for 7']);
+	});
+
+	test('#[Middleware] takes an object with its own arguments', function () {
+		$app = new App(FIXTURES);
+		$app->add(Labelled::class);
+
+		$response = $app->handle(new Request('GET', '/labelled'));
+
+		expect($response->headers['X-Label'])->toBe('admin');
 	});
 });
 

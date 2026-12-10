@@ -23,6 +23,7 @@ final class HttpClient
 	 * @param string|array<string, mixed> $body
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 */
+	#[\NoDiscard('a failed request is a reply, not an exception')]
 	public function send(string $method, string $url, string|array $body = '', array $headers = []): ClientResponse
 	{
 		if (preg_match('/^[A-Z]+$/D', $method) !== 1) {
@@ -58,6 +59,7 @@ final class HttpClient
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 * @throws \JsonException When $data can't be encoded.
 	 */
+	#[\NoDiscard('a failed request is a reply, not an exception')]
 	public function json(string $method, string $url, mixed $data = null, array $headers = []): ClientResponse
 	{
 		if ($data === null) {
@@ -72,6 +74,7 @@ final class HttpClient
 	 * @param array<array-key, mixed> $data
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 */
+	#[\NoDiscard('a failed request is a reply, not an exception')]
 	public function form(string $method, string $url, array $data, array $headers = []): ClientResponse
 	{
 		$form = Data::toForm($data);

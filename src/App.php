@@ -155,7 +155,7 @@ final class App
 		$middleware = [];
 
 		foreach ($reflection->getAttributes(Middleware::class) as $attribute) {
-			$middleware[] = $attribute->newInstance()->class;
+			$middleware[] = $attribute->newInstance()->middleware;
 		}
 
 		foreach ($reflection->getAttributes(Route::class) as $attribute) {
