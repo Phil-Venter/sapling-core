@@ -9,22 +9,18 @@
 
 ## Introduction
 
-A session keeps values for one visitor between requests, such as who's signed in. `Sapling\Http\Session` is PHP's session with two additions: flash values for messages that need to survive a redirect, and cookie settings safer than PHP's defaults, applied before the session starts.
-
-The session cookie is HttpOnly and SameSite=Lax, and Secure over HTTPS or behind a proxy that sends `X-Forwarded-Proto: https`, a header Sapling reads from anyone, not only from [`trusted_proxies`](requests.md#accessing-the-request). Sapling also turns on strict mode, in which PHP only accepts session ids it created.
-
-The session only starts the first time something uses it, and a request that never touches it sends no cookie.
+A session keeps values for one visitor between requests, such as which member is signed in. `Sapling\Http\Session` is PHP's session with flash values added, and with a cookie that's HttpOnly, SameSite=Lax, and Secure over HTTPS. It only starts the first time something uses it, and a request that never touches it sends no cookie.
 
 ## Using the session
 
-Any action, middleware or command can ask for `Session` in its constructor, and every class in the same request gets the same one:
+Any action, middleware or command can ask for `Session` in its constructor:
 
 ```php
 use Sapling\Attributes\Route;
 use Sapling\Http\Session;
 
-#[Route('GET', '/settings')]
-final class ShowSettings
+#[Route('GET', '/account')]
+final class ShowAccount
 {
     public function __construct(private Session $session) {}
 
@@ -32,23 +28,23 @@ final class ShowSettings
 }
 ```
 
-`set()` stores a value, `get()` reads it back as a [`Value`](values.md), and `forget()` removes it. A key that was never set gives the default:
+`set()` stores a value, `get()` reads it back as a [`Value`](values.md), and `forget()` removes it:
 
 ```php
 $this->session->set('theme', 'dark');
 
-$userId = $this->session->get('user_id')->int();
+$memberId = $this->session->get('member_id')->int();
 $theme = $this->session->get('theme')->string('light');
 
 $this->session->forget('theme');
 ```
 
 > [!NOTE]
-> PHP locks the session from the moment something uses it until the request ends, which makes one visitor's requests that use the session run one at a time. A slow request holds up the ones behind it, and a [download](requests.md#serving-large-files) behind a login check holds the lock until it ends.
+> PHP locks the session from the moment something uses it until the request ends, which makes one visitor's requests run one at a time. A slow request holds up the ones behind it, and a [download](requests.md#serving-large-files) behind a login check holds the lock until it ends.
 
 ## Flash values
 
-A flash value is kept for the next request only, for a "Saved." message that the action sets before redirecting:
+A flash value is kept for the next request only, for a message that the action sets before redirecting:
 
 ```php
 use Sapling\Attributes\Route;
@@ -57,22 +53,22 @@ use Sapling\Http\Request;
 use Sapling\Http\Response;
 use Sapling\Http\Session;
 
-#[Route('POST', '/notes')]
-final class StoreNote
+#[Route('POST', '/books')]
+final class StoreBook
 {
     public function __construct(private Db $db, private Session $session) {}
 
     public function __invoke(Request $request): Response
     {
         $sql = <<<SQL
-            INSERT INTO notes (body)
-            VALUES (?)
+            INSERT INTO books (title, author)
+            VALUES (?, ?)
             SQL;
 
-        $this->db->run($sql, [$request->data('body')->string()]);
-        $this->session->setFlash('notice', 'Saved.');
+        $this->db->run($sql, [$request->data('title')->string(), $request->data('author')->string()]);
+        $this->session->setFlash('notice', 'Book added.');
 
-        return Response::redirect('/notes');
+        return Response::redirect('/books');
     }
 }
 ```
@@ -88,14 +84,14 @@ $notice = $this->session->getFlash('notice')->string();
 
 ## Signing in and out
 
-Give the session a new id when a visitor signs in, so that an id someone learned beforehand stops working:
+Give the session a new id when a member signs in, so that an id someone learned beforehand stops working:
 
 ```php
 $this->session->regenerate();
-$this->session->set('user_id', $user['id']);
+$this->session->set('member_id', $member['id']);
 ```
 
-To sign the visitor out, `destroy()` clears the data and the cookie:
+To sign out, `destroy()` clears the data and the cookie:
 
 ```php
 $this->session->destroy();
@@ -103,7 +99,7 @@ $this->session->destroy();
 
 ## How long a session lasts
 
-`session_lifetime` in `config.php` sets how many seconds a visitor can go between requests and stay signed in. Every request that uses the session renews the cookie, and a session left idle for longer starts again empty under a new id, even when the browser still sends its cookie. Without the setting, php.ini decides:
+`session_lifetime` in `config.php` sets how many seconds a visitor can go between requests and stay signed in. A session left idle for longer starts again empty. Without the setting, php.ini decides:
 
 ```php
 'session_lifetime' => 60 * 60 * 24 * 14,   // two weeks
@@ -116,7 +112,7 @@ $this->session->destroy();
 
 | Method | What it does |
 | --- | --- |
-| `get(...$keys)` | Returns a value as a [`Value`](values.md), as in `get('user_id')->int()`. More keys read deeper |
+| `get(...$keys)` | Returns a value as a [`Value`](values.md), as in `get('member_id')->int()`. More keys read deeper |
 | `set($key, $value)` | Stores a value |
 | `forget($key)` | Removes a value |
 | `getFlash(...$keys)` | Returns a value the previous request stored with `setFlash()`, as a `Value`. More keys read deeper |

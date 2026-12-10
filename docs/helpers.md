@@ -21,29 +21,18 @@ Sapling has a few global functions for escaping a value, stopping with an error 
 `abort()` stops the request with an [error status](errors.md#errors-the-visitor-causes):
 
 ```php
-if ($note === null) abort(404, 'That note does not exist.');
+if ($book === null) abort(404, 'That book is not in the catalogue.');
 ```
 
 ## Checking for empty values
 
-`blank()` answers whether a value is empty, meaning `null`, a string of only whitespace, or an empty array or `Countable`. Unlike `empty()`, it treats `'0'`, `0` and `false` as real values:
+`blank()` answers whether a value is `null`, a string of only whitespace, or an empty array. Unlike `empty()`, it treats `'0'`, `0` and `false` as real values:
 
 ```php
 blank('  ');     // true
 blank([]);       // true
 blank('0');      // false
 blank(0);        // false
-blank(false);    // false
-```
-
-As with `e()`, read a [`Value`](values.md#reading-a-value) as a type first:
-
-```php
-$email = $console->arg(0)->string();
-
-if (blank($email)) {
-    throw new UsageException('Usage: php bin/console users:add <email>');
-}
 ```
 
 ## Dumping values
@@ -51,12 +40,12 @@ if (blank($email)) {
 `dd()` dumps its values and stops:
 
 ```php
-dd($request, $note);
+dd($request, $book);
 ```
 
 ## Replacing a helper
 
-Each helper is skipped when a function with its name already exists, which lets an app replace one by defining its own before `vendor/autoload.php` loads. Sapling's classes never call the helpers, though `attrs()` calls `e()` and `blank()`, and uses your versions of them.
+Each helper is skipped when a function with its name already exists, which lets an app replace one by defining its own before `vendor/autoload.php` loads. Sapling's classes never call the helpers.
 
 ## Function reference
 

@@ -7,7 +7,6 @@
     - [Replacing Sapling's services](#replacing-saplings-services)
 - [Settings in constructors](#settings-in-constructors)
 - [How a class is built](#how-a-class-is-built)
-- [Getting a class by hand](#getting-a-class-by-hand)
 - [Method reference](#method-reference)
 
 ## Introduction
@@ -23,35 +22,37 @@ use Sapling\Attributes\Route;
 use Sapling\Db;
 use Sapling\Template;
 
-final class NoteRepository
+final class Catalogue
 {
     public function __construct(private Db $db) {}
 }
 
-#[Route('GET', '/notes')]
-final class ListNotes
+#[Route('GET', '/books')]
+final class ListBooks
 {
-    public function __construct(private NoteRepository $notes, private Template $view) {}
+    public function __construct(private Catalogue $catalogue, private Template $view) {}
 
     // ...
 }
 ```
 
-Neither class is registered anywhere. The container builds `NoteRepository` because `ListNotes` asks for it, and `Db` because `NoteRepository` does. Actions, middleware and commands are all built this way.
+Neither class is registered anywhere. The container builds `Catalogue` because `ListBooks` asks for it, and `Db` because `Catalogue` does. Each class is built once, and everything that asks for `Db` during a request gets the same connection. A class can ask for the `App` itself too, to find a folder with [`path()`](app.md#method-reference).
 
-Each class is built once and then shared, and everything that asks for `Db` during a request gets the same connection.
+Outside your classes, in `bootstrap.php`, tests and one-file apps, `get()` returns the shared instance:
 
-A class can ask for the `App` itself too, to find a folder with [`path()`](app.md#method-reference).
+```php
+$db = $app->container->get(Db::class);
+```
 
 ## Registering services
 
-Some classes can't be built from types alone: a database connection needs to know where the database is. Register those in `bootstrap.php` with `set()`:
+Some classes can't be built from types alone, such as a database connection that needs to know where the database is. Register those in `bootstrap.php` with `set()`:
 
 ```php
 $app->container->set(Db::class, fn(): Db => Db::sqlite($config->get('db_file')));
 ```
 
-The closure runs once, the first time the class is needed. `set()` also takes a built object, which is how middleware [passes data to the action](middleware.md#passing-data-to-the-action). Setting a class again replaces it, unless the container has already handed it out, in which case `set()` throws a `LogicException`.
+The closure runs once, the first time the class is needed. `set()` also takes a built object, which is how middleware [passes data to the action](middleware.md#passing-data-to-the-action). Once the container has handed a class out, `set()` throws a `LogicException` for it.
 
 ### Interfaces
 
@@ -70,7 +71,7 @@ $app->container->set(Mailer::class, function (Container $c): Mailer {
 
 ### Replacing Sapling's services
 
-Sapling registers its own services, such as `Template`, `Session` and `Csrf`, the same way. To replace one, call `set()` in `bootstrap.php` after `App::boot()`, above any line that gets it:
+Sapling registers its own services, such as `Template` and `Session`, the same way. To replace one, call `set()` in `bootstrap.php` after `App::boot()`:
 
 ```php
 $app->container->set(Template::class, fn(): Template => new Template(__DIR__ . '/templates'));
@@ -85,17 +86,17 @@ use Sapling\Attributes\Config;
 use Sapling\Client\HttpClient;
 use SensitiveParameter;
 
-final class Weather
+final class Covers
 {
     public function __construct(
         private HttpClient $http,
-        #[Config('weather_api_key'), SensitiveParameter] private string $apiKey,
-        #[Config('weather_units')] private string $units = 'metric',
+        #[Config('covers_api_key'), SensitiveParameter] private string $apiKey,
+        #[Config('covers_size')] private string $size = 'medium',
     ) {}
 }
 ```
 
-When the setting is missing, the parameter gets its default, and without one the container throws a `LogicException`. A setting of the wrong type [throws a `TypeError`](config.md#converting-env-values).
+When the setting is missing, the parameter gets its default, and without one the container throws a `LogicException`.
 
 ## How a class is built
 
@@ -105,20 +106,10 @@ Each constructor parameter gets the first of these that applies:
 2. The container's instance of its class or interface type.
 3. Its default value.
 
-A parameter none of them covers, such as a `string` with no default, throws a `LogicException` that names the parameter and the class. So do two classes that need each other, directly or through others, and the message lists the loop.
+A parameter none of them covers, such as a `string` with no default, throws a `LogicException` that names the parameter and the class. So do two classes that need each other.
 
 > [!NOTE]
 > A class type always comes from the container, even when it's nullable or has a default. `?Mailer $mailer = null` still needs a `Mailer`.
-
-## Getting a class by hand
-
-Outside your classes, in `bootstrap.php`, tests and one-file apps, `get()` returns the shared instance of a class:
-
-```php
-$db = $app->container->get(Db::class);
-```
-
-Inside your own classes, ask for it in the constructor instead.
 
 ## Method reference
 

@@ -11,9 +11,7 @@
 
 ## Introduction
 
-Your tests load `bootstrap.php`, as the web server and `bin/console` do, and send requests and commands straight through the app.
-
-The examples use [Pest](https://pestphp.com), which comes with the skeleton along with a `composer test` script. In an app made without the skeleton, add it with `composer require --dev pestphp/pest`.
+Your tests load `bootstrap.php`, as the web server and `bin/console` do, and send requests and commands straight through the app. The examples use [Pest](https://pestphp.com), which comes with the skeleton along with a `composer test` script.
 
 ## An app for each test
 
@@ -51,11 +49,11 @@ function testApp(): App
 ```php
 use Sapling\Http\Request;
 
-test('a new note goes back to the list', function () {
-    $response = testApp()->handle(new Request('POST', '/notes', input: ['body' => 'Buy milk']));
+test('a new book goes back to the catalogue', function () {
+    $response = testApp()->handle(new Request('POST', '/books', input: ['title' => 'Dune', 'author' => 'Frank Herbert']));
 
     expect($response->status)->toBe(302);
-    expect($response->header('Location')->string())->toBe('/notes');
+    expect($response->header('Location')->string())->toBe('/books');
 });
 ```
 
@@ -64,58 +62,52 @@ test('a new note goes back to the list', function () {
 ```php
 use Sapling\Http\Request;
 
-test('the API answers a new note with its id', function () {
-    $response = testApp()->handle(new Request('POST', '/api/notes', input: ['body' => 'Buy milk']));
+test('the API answers a new book with its id', function () {
+    $response = testApp()->handle(new Request('POST', '/api/books', input: ['title' => 'Dune', 'author' => 'Frank Herbert']));
 
     expect($response->status)->toBe(201);
     expect($response->data('id')->int())->toBe(1);
 });
 ```
 
-`handle()` never throws. A 404, a crash or any other error comes back as the response a visitor would get, and you [read it](requests.md#reading-a-response) as middleware does.
-
-The session cookie never shows up on the response from `handle()`, since PHP sends it itself.
+`handle()` never throws. A 404, a crash or any other error comes back as the response a visitor would get.
 
 > [!NOTE]
 > Send one request per app, as the server does. A second request through the same app shares the first one's objects, so a [`set()` in middleware](container.md#registering-services) can throw.
 
 ### Signing in
 
-To act as a signed-in visitor, set the session before the request. The app shares one `Session`, and the action sees the same values:
+To act as a signed-in member, set the session before the request:
 
 ```php
 use Sapling\Http\Request;
 use Sapling\Http\Session;
 
 $app = testApp();
-$app->container->get(Session::class)->set('user_id', 7);
+$app->container->get(Session::class)->set('member_id', 7);
 
-$response = $app->handle(new Request('GET', '/settings'));
+$response = $app->handle(new Request('GET', '/account'));
 ```
-
-PHP keeps that session for the rest of the test run, which is why `testApp()` empties it for each test.
 
 ### Checking a flash value
 
-To check what an action flashed, read it from a new app, as the next request would:
+To check what an action flashed, read it from a new app, as the next request would. Load `bootstrap.php` directly, since `testApp()` would empty the session:
 
 ```php
 use Sapling\Http\Request;
 use Sapling\Http\Session;
 
 $app = testApp();
-$app->handle(new Request('POST', '/notes', input: ['body' => 'Buy milk']));
+$app->handle(new Request('POST', '/books', input: ['title' => 'Dune', 'author' => 'Frank Herbert']));
 
 $next = require __DIR__ . '/../bootstrap.php';
 
-expect($next->container->get(Session::class)->getFlash('notice')->string())->toBe('Saved.');
+expect($next->container->get(Session::class)->getFlash('notice')->string())->toBe('Book added.');
 ```
-
-`testApp()` would empty the session, and the flash value with it, so load `bootstrap.php` directly here.
 
 ## Faking other services
 
-`fake()` makes the app's [HTTP client](http-client.md) answer every request with a closure instead of curl. The closure gets each request's method, URL, body and headers, with header names in lowercase. It can leave out the ones it doesn't need, and answer by the URL or record what was sent:
+`fake()` makes the app's [HTTP client](http-client.md) answer every request with a closure instead of curl. The closure gets each request's method, URL, body and headers, and can leave out the ones it doesn't need:
 
 ```php
 use Sapling\Client\ClientResponse;
@@ -125,43 +117,39 @@ use Sapling\Http\Request;
 $app = testApp();
 
 $app->container->get(HttpClient::class)->fake(function (string $method, string $url): ClientResponse {
-    return new ClientResponse('{"status":true}', 200, ['Content-Type' => 'application/json']);
+    return new ClientResponse('{"cover":"https://covers.example/dune.jpg"}', 200, ['Content-Type' => 'application/json']);
 });
 
-$response = $app->handle(new Request('POST', '/billing/charge'));
+$response = $app->handle(new Request('GET', '/books/7'));
 ```
-
-The client keeps the timeout `bootstrap.php` gave it.
 
 ## Running a command
 
-`runCommand()` runs a [command](commands.md) and returns its exit code. `ob_start()` catches what `line()` prints, and the rows a command needs go in through the test's `Db`:
+`runCommand()` runs a [command](commands.md) and returns its exit code. `ob_start()` catches what `line()` prints:
 
 ```php
 use Sapling\Cli\Console;
 use Sapling\Db;
 
-test('notes:prune deletes old notes', function () {
+test('loans:prune deletes old loans', function () {
     $app = testApp();
     $db = $app->container->get(Db::class);
     $sql = <<<SQL
-        INSERT INTO notes (body, created_at)
-        VALUES (?, datetime('now', '-60 days'))
+        INSERT INTO loans (book_id, member_id, returned_at)
+        VALUES (?, ?, datetime('now', '-400 days'))
         SQL;
 
-    $db->run($sql, ['Buy milk']);
-    $db->run($sql, ['Call Ann']);
+    $db->run($sql, [1, 7]);
+    $db->run($sql, [2, 7]);
 
     ob_start();
-    $code = $app->runCommand(new Console(['bin/console', 'notes:prune']));
+    $code = $app->runCommand(new Console(['bin/console', 'loans:prune']));
     $output = ob_get_clean();
 
     expect($code)->toBe(Console::SUCCESS);
-    expect($output)->toContain('Deleted 2 notes.');
+    expect($output)->toContain('Deleted 2 loans.');
 });
 ```
-
-`error()` writes to standard error, which the buffer doesn't catch.
 
 ## Method reference
 

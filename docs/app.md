@@ -12,13 +12,11 @@
 
 ## Introduction
 
-`Sapling\App` holds the [container](container.md) that builds your classes, the [routes](routing.md) and [commands](commands.md) that lead to them, and the [middleware](middleware.md) around them. The same object answers web requests and runs commands, depending on how PHP was started.
-
-An app lives for one request and has no static state, and each test [builds its own](testing.md#an-app-for-each-test).
+`Sapling\App` holds the [container](container.md) that builds your classes, the [routes](routing.md) and [commands](commands.md) that lead to them, and the [middleware](middleware.md) around them. The same object answers web requests and runs commands, and lives for one request.
 
 ## Booting the app
 
-Every app is built in one place, `bootstrap.php`, which the web server, `bin/console` and your tests all load:
+Every app is built in `bootstrap.php`, which the web server, `bin/console` and your tests all load:
 
 ```php
 use Sapling\App;
@@ -42,11 +40,11 @@ $app->middleware(Csrf::class);
 return $app;
 ```
 
-`App::boot()` takes the app's folder and its [configuration](config.md), and sets up what Sapling needs. In the rest of the file, you register the database and other services, scan `app/` for your classes, and add the middleware every request goes through.
+`App::boot()` takes the app's folder and its [configuration](config.md). The rest of the file registers the database, scans `app/` for your classes, and adds the middleware every request goes through.
 
 ### What booting sets up
 
-`App::boot()` applies the [settings Sapling reads](config.md#settings-sapling-reads). It turns on debug mode when `debug` is true, sets PHP's timezone when `timezone` is set, and puts the `Config` in the container, along with [`Session`](sessions.md), [`Crypto`](encryption.md) and the [built-in middleware](middleware.md#built-in-middleware), each built from its settings when first used. It also adds the `migrations:new`, `migrations:run` and `migrations:list` commands.
+`App::boot()` applies the [settings Sapling reads](config.md#settings-sapling-reads), such as `debug` and `timezone`. It puts the `Config` in the container, along with [`Session`](sessions.md), [`Crypto`](encryption.md) and the [built-in middleware](middleware.md#built-in-middleware), each built from its settings when first used, and adds the `migrations:new`, `migrations:run` and `migrations:list` commands.
 
 Every app, booted or not, has [templates](templates.md) from `views/` and the `commands:list` and `routes:list` commands.
 
@@ -62,9 +60,7 @@ Sapling finds your classes through their attributes. `#[Route]` makes a class an
 $app->scan(__DIR__ . '/app', 'App');
 ```
 
-It expects one class per file, named after its path as PSR-4 does, such as `App\Notes\Show` in `app/Notes/Show.php`. Classes without attributes are skipped, and the rest are registered in name order.
-
-Only files whose names start with a capital letter are read as classes, which leaves `app/` free to hold a `helpers.php` of plain functions. Load function files through Composer, as Sapling's own helpers are:
+It expects one class per file, named after its path as PSR-4 does, such as `App\Books\ShowBook` in `app/Books/ShowBook.php`. Classes without attributes are skipped. Files whose names don't start with a capital letter are skipped too, which leaves room for a `helpers.php` that Composer loads:
 
 ```json
 "autoload": {
@@ -72,8 +68,6 @@ Only files whose names start with a capital letter are read as classes, which le
     "files": ["app/helpers.php"]
 }
 ```
-
-There's no cache, and every request scans again, which takes about 0.2 ms for a dozen classes.
 
 > [!WARNING]
 > A file in `app/` that fails to load breaks every request. The [production checklist](production.md) has a command that lints it before you deploy.
@@ -88,7 +82,7 @@ $app->add(HealthCheck::class);
 
 ## Running the app
 
-Both entry points, `public/index.php` and `bin/console`, are two lines that load `bootstrap.php` and call `run()`:
+Both entry points, `public/index.php` and `bin/console`, load `bootstrap.php` and call `run()`:
 
 ```php
 require __DIR__ . '/../vendor/autoload.php';
@@ -96,11 +90,11 @@ require __DIR__ . '/../vendor/autoload.php';
 (require __DIR__ . '/../bootstrap.php')->run();
 ```
 
-`run()` checks how PHP was started. Behind a web server, it reads the request from PHP's globals, passes it through the [request lifecycle](requests.md#the-request-lifecycle) and sends the response. From the terminal, it runs the named [command](commands.md) and exits with its code.
+Behind a web server, `run()` answers the request and sends the response, as the [request lifecycle](requests.md#the-request-lifecycle) shows. From the terminal, it runs the named [command](commands.md) and exits with its code.
 
 ## One-file apps
 
-Small scripts don't need `bootstrap.php`. `new App()` builds a bare app with no config, and routes and commands can be added as closures:
+Small scripts don't need `bootstrap.php`. `new App()` builds a bare app with no config, and routes and commands can be closures:
 
 ```php
 <?php
@@ -127,7 +121,7 @@ $app->commands->add('greet', function (Console $console): int {
 $app->run();
 ```
 
-To try it, install Sapling in an empty folder with `composer require sapling/core:dev-main`, save the file there as `app.php`, serve it with `php -S localhost:8080 app.php`, and run its commands with `php app.php greet`.
+To try it, run `composer require sapling/core:dev-main` in an empty folder, save the file there as `app.php`, serve it with `php -S localhost:8080 app.php`, and run its commands with `php app.php greet`.
 
 A bare app has none of what [booting sets up](#what-booting-sets-up), though `true` as the second argument turns on debug mode.
 

@@ -2,41 +2,36 @@
 
 - [Introduction](#introduction)
 - [Errors the visitor causes](#errors-the-visitor-causes)
-    - [Sending headers with an error](#sending-headers-with-an-error)
 - [Showing your own error page](#showing-your-own-error-page)
-    - [Answering in JSON](#answering-in-json)
 - [Crashes](#crashes)
     - [Debug mode](#debug-mode)
     - [Warnings and notices](#warnings-and-notices)
 - [Logging](#logging)
-    - [Where the log goes](#where-the-log-goes)
 - [Method reference](#method-reference)
 
 ## Introduction
 
-Sapling sorts what goes wrong into two kinds. An error is an `HttpException` for something the visitor caused, such as asking for a page that doesn't exist, and becomes a response with its status. A crash is anything else thrown, usually a bug, and is logged and answered with a 500, which shows a stack trace only in debug mode.
+Sapling sorts what goes wrong into two kinds. An error is an `HttpException` for something the visitor caused, such as asking for a book that isn't in the catalogue, and becomes a response with its status. A crash is anything else thrown, usually a bug, and is logged and answered with a 500.
 
 ## Errors the visitor causes
 
-When the visitor asks for something the app can't give, `abort()` stops the request with an error status from anywhere in the app:
+`abort()` stops the request with an error status from anywhere in the app:
 
 ```php
-if ($note === null) abort(404, 'That note does not exist.');
+if ($book === null) abort(404, 'That book is not in the catalogue.');
 
-if ($note['user_id'] !== $userId) abort(403);
+if ($loan['member_id'] !== $memberId) abort(403);
 ```
 
-Without a message, the response uses the standard phrase for the status, such as Forbidden, or Error for a status Sapling doesn't know. The router throws the same kind of error for a 404 or a 405. Either way, the error passes back out through the middleware [as a response](middleware.md#answering-early), and gets the [security headers](middleware.md#security-headers) like any other.
+Without a message, the response uses the standard phrase for the status, such as Forbidden. The router throws the same kind of error for a 404 or a 405. Either way, the error passes back out through the middleware [as a response](middleware.md#answering-early).
 
 > [!WARNING]
 > The message is shown to the visitor.
 
-### Sending headers with an error
-
-Some statuses come with a header, such as `Retry-After` for a 503, which `abort()` takes as its third argument:
+Headers go in the third argument, such as `Retry-After` for a 503:
 
 ```php
-abort(503, 'Down for maintenance.', ['Retry-After' => 600]);
+abort(503, 'The catalogue is being rebuilt.', ['Retry-After' => 600]);
 ```
 
 ## Showing your own error page
@@ -50,6 +45,10 @@ use Sapling\Http\Response;
 use Sapling\Template;
 
 $app->onError(function (HttpException $e, Request $request) use ($app): Response {
+    if (str_starts_with($request->path, '/api/')) {
+        return Response::json(['error' => $e->getMessage()], $e->status);
+    }
+
     $view = $app->container->get(Template::class);
     $html = $view->render('error', ['status' => $e->status, 'message' => $e->getMessage()]);
 
@@ -57,29 +56,11 @@ $app->onError(function (HttpException $e, Request $request) use ($app): Response
 });
 ```
 
-The exception's headers, such as `Allow` on a 405, are added to the handler's response, unless the handler set one of the same name.
-
-### Answering in JSON
-
-The handler also gets the request, which lets it answer paths under `/api/` with JSON:
-
-```php
-use Sapling\Http\HttpException;
-use Sapling\Http\Request;
-use Sapling\Http\Response;
-
-$app->onError(function (HttpException $e, Request $request): Response {
-    if (str_starts_with($request->path, '/api/')) {
-        return Response::json(['error' => $e->getMessage()], $e->status);
-    }
-
-    return Response::text($e->getMessage(), $e->status);
-});
-```
+The exception's headers, such as `Allow` on a 405, are added to the handler's response.
 
 ## Crashes
 
-Any other exception is a crash. It's logged, and outside debug mode your error handler answers it as an `HttpException` with status 500, whose `getPrevious()` returns the crash. The default handler sends a plain-text "Internal Server Error", which is also what the visitor gets when the handler itself crashes.
+Any other exception is a crash. It's logged, and your error handler answers it as an `HttpException` with status 500, whose `getPrevious()` returns the crash. When the handler itself crashes, the visitor gets a plain-text "Internal Server Error".
 
 ### Debug mode
 
@@ -87,28 +68,22 @@ While you're working, set `debug` to true in [`config.php`](config.md), as the s
 
 ### Warnings and notices
 
-Inside a request or a command, PHP's warnings and notices throw an `ErrorException` and crash like any other bug. Reading an undefined array key crashes, for example, instead of giving `null`.
-
-A missing file makes `file_get_contents()` throw before a `=== false` check can run, so check with `is_file()` first. Warnings in `bootstrap.php` and `config.php` behave as PHP's usually do, since both run before Sapling turns warnings into exceptions.
-
-Deprecation notices don't throw, and PHP reports them as usual. Fatal errors, such as running out of memory, are left to PHP too.
+Inside a request or a command, PHP's warnings and notices throw an `ErrorException` and crash like any other bug. Reading an undefined array key crashes, for example, and a missing file makes `file_get_contents()` throw before a `=== false` check can run, so check with `is_file()` first. Deprecations don't throw.
 
 ## Logging
 
 Sapling logs each crash or 5xx `HttpException` with PHP's `error_log()`, starting with the request and the error, followed by its stack trace:
 
 ```text
-GET /notes/7 failed: RuntimeException: File not found: /srv/app/files/7.pdf in /srv/app/vendor/sapling/core/src/Http/Response.php:55
-#0 /srv/app/app/Notes/Download.php(21): Sapling\Http\Response::file('/srv/app/files/...')
-#1 /srv/app/vendor/sapling/core/src/App.php(287): App\Notes\Download->__invoke(Object(Sapling\Http\Request))
+GET /books/7/ebook failed: RuntimeException: File not found: /srv/app/ebooks/7.epub in /srv/app/vendor/sapling/core/src/Http/Response.php:55
+#0 /srv/app/app/Books/DownloadEbook.php(21): Sapling\Http\Response::file('/srv/app/ebooks...')
+#1 /srv/app/vendor/sapling/core/src/App.php(287): App\Books\DownloadEbook->__invoke(Object(Sapling\Http\Request))
 ...
 ```
 
-A 5xx `HttpException` is logged with its status in place of a class name. An exception passed as `$previous`, as in `abort(503, 'Billing is down.', previous: $e)`, follows after `Caused by` with its own trace.
+An exception passed as `$previous`, as in `abort(503, 'The catalogue is down.', previous: $e)`, follows after `Caused by` with its own trace.
 
-### Where the log goes
-
-By default, PHP writes to the web server's log. A command [prints a crash](commands.md#exit-codes-and-errors) to standard error, and only logs it when `error_log` is set. For a file per day, set `error_log` in `bootstrap.php`:
+By default, PHP writes to the web server's log, and a command [prints a crash](commands.md#exit-codes-and-errors) to standard error. For a file per day, set `error_log` in `bootstrap.php`:
 
 ```php
 ini_set('error_log', __DIR__ . '/logs/app-' . gmdate('Y-m-d') . '.log');

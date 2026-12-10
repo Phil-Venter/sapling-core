@@ -68,7 +68,7 @@ I've been fiddling with my own micro frameworks since early 2023, and Sapling is
 | [When things go wrong](docs/errors.md) | `HttpException`, crashes, the error handler and logging |
 | [Sessions](docs/sessions.md) | Session values, flash values, signing in and out, and how long a session lasts |
 | [Templates](docs/templates.md) | Partials, components, layouts and escaping |
-| [htmx](docs/htmx.md) | Fragments, redirects, errors, scripts and sessions with htmx |
+| [htmx](docs/htmx.md) | Fragments, redirects, errors and scripts with htmx |
 | [Database](docs/database.md) | `Db`, SQLite and migrations |
 | [Encrypting secrets](docs/encryption.md) | `Crypto` and `app_key` |
 | [Commands](docs/commands.md) | `#[Command]`, `Console` and the built-in commands |

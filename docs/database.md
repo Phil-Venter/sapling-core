@@ -24,7 +24,7 @@
 
 ## Connecting
 
-The database is registered once in `bootstrap.php`, and any class can then ask for `Db` in its constructor. Registered as a closure, it never connects for a request that doesn't use it:
+Register the database once in `bootstrap.php`, and any class can then ask for `Db` in its constructor. As a closure, it only connects when something uses it:
 
 ```php
 $app->container->set(Db::class, fn(): Db => Db::sqlite($config->get('db_file')));
@@ -42,7 +42,7 @@ $app->container->set(Db::class, fn(): Db => Db::sqlite($config->get('db_file')))
 | `busy_timeout = 5000` | A locked database is retried for 5 seconds before "database is locked" |
 | `journal_size_limit = 67108864` | The WAL file shrinks back to 64 MB after a big write |
 
-A file that can't be opened throws a `RuntimeException` that names it. To set more pragmas, use `$db->pdo` when you register the database:
+To set more pragmas, use `$db->pdo` when you register the database:
 
 ```php
 $app->container->set(Db::class, function () use ($config): Db {
@@ -55,7 +55,7 @@ $app->container->set(Db::class, function () use ($config): Db {
 
 ### Other databases
 
-For MySQL, PostgreSQL or anything else PDO supports, create the connection yourself and wrap it in `new Db()`:
+For MySQL, PostgreSQL or anything else PDO supports, create the connection yourself and wrap it in `new Db()`, which sets it to throw on errors and fetch rows by name:
 
 ```php
 $app->container->set(Db::class, function () use ($config): Db {
@@ -65,24 +65,22 @@ $app->container->set(Db::class, function () use ($config): Db {
 });
 ```
 
-`Db` then sets the connection to throw on errors, to fetch rows by name, and to use real prepared statements, which make `LIMIT ?` work on MySQL.
-
 ## Running queries
 
 Every method takes the SQL and a list of values for its `?` placeholders:
 
 ```php
 $sql = <<<SQL
-    SELECT id, body, created_at
-    FROM notes
-    WHERE user_id = ?
-    ORDER BY created_at DESC
+    SELECT id, title, author
+    FROM books
+    WHERE author = ?
+    ORDER BY title
     SQL;
 
-$notes = $this->db->all($sql, [$userId]);
+$books = $this->db->all($sql, [$author]);
 ```
 
-An int or a bool is bound as that type, a backed enum as its value, and any other value as a string. A query that fails throws a `PDOException`, which you can catch to handle a duplicate email.
+An int or a bool is bound as that type, a backed enum as its value, and anything else as a string. A query that fails throws a `PDOException`, which you can catch to handle a duplicate ISBN.
 
 ### Fetching rows
 
@@ -90,15 +88,13 @@ An int or a bool is bound as that type, a backed enum as its value, and any othe
 
 ```php
 $sql = <<<SQL
-    SELECT id, body
-    FROM notes
-    WHERE id = ?
+    SELECT id, title, author
+    FROM books
+    WHERE isbn = ?
     SQL;
 
-$note = $this->db->one($sql, [$request->param('id')->int()]);
-if ($note === null) abort(404, 'That note does not exist.');
-
-return Response::text($note['body']);
+$book = $this->db->one($sql, [$isbn]);
+if ($book === null) abort(404, 'That book is not in the catalogue.');
 ```
 
 ### Fetching a single value
@@ -108,14 +104,13 @@ For a count or a single field, `value()` returns the first column of the first r
 ```php
 $sql = <<<SQL
     SELECT count(*)
-    FROM notes
-    WHERE user_id = ?
+    FROM loans
+    WHERE member_id = ?
+      AND returned_at IS NULL
     SQL;
 
-$count = $this->db->value($sql, [$userId])->int();
+$onLoan = $this->db->value($sql, [$memberId])->int();
 ```
-
-Drivers differ in the types they return. MySQL gives a `DECIMAL` as a string, in a row as well as from `value()`.
 
 ### Inserting, updating and deleting
 
@@ -123,11 +118,11 @@ Statements that change data go through `run()`, which returns how many rows chan
 
 ```php
 $sql = <<<SQL
-    INSERT INTO notes (user_id, body)
-    VALUES (?, ?)
+    INSERT INTO books (isbn, title, author)
+    VALUES (?, ?, ?)
     SQL;
 
-$this->db->run($sql, [$userId, $body]);
+$this->db->run($sql, [$isbn, $title, $author]);
 $id = $this->db->lastId();
 ```
 
@@ -136,28 +131,26 @@ $id = $this->db->lastId();
 `transaction()` runs a closure and commits its writes, or rolls them all back if it throws. It returns the closure's result:
 
 ```php
-$id = $this->db->transaction(function (Db $db) use ($userId, $body): string {
+$loanId = $this->db->transaction(function (Db $db) use ($bookId, $memberId): string {
     $sql = <<<SQL
-        INSERT INTO notes (user_id, body)
-        VALUES (?, ?)
+        INSERT INTO loans (book_id, member_id, due_at)
+        VALUES (?, ?, date('now', '+21 days'))
         SQL;
 
-    $db->run($sql, [$userId, $body]);
-    $id = $db->lastId();
+    $db->run($sql, [$bookId, $memberId]);
+    $loanId = $db->lastId();
 
     $sql = <<<SQL
-        UPDATE users
-        SET note_count = note_count + 1
+        UPDATE books
+        SET copies_available = copies_available - 1
         WHERE id = ?
         SQL;
 
-    $db->run($sql, [$userId]);
+    $db->run($sql, [$bookId]);
 
-    return $id;
+    return $loanId;
 });
 ```
-
-On SQLite, a transaction starts with `BEGIN IMMEDIATE`, which waits for the write lock at the start, as a single write does, rather than failing at the transaction's first write.
 
 > [!WARNING]
 > Transactions don't nest. A `transaction()` inside another throws a `PDOException`.
@@ -169,10 +162,10 @@ Each schema change is a migration, a plain SQL file in `database/migrations/`, a
 ### Creating a migration
 
 ```sh
-php bin/console migrations:new add notes
+php bin/console migrations:new create books
 ```
 
-This creates an empty `database/migrations/20261012093000-add_notes.sql`. Starting the name with the UTC time sorts the files in the order they were made, on any machine. Zero-padded names such as `001_notes.sql` sort in order too.
+This creates an empty `database/migrations/20261012093000-create_books.sql`. The UTC time at the start sorts the files in the order they were made.
 
 ### Running migrations
 
@@ -180,41 +173,39 @@ This creates an empty `database/migrations/20261012093000-add_notes.sql`. Starti
 php bin/console migrations:run
 ```
 
-This runs the files that haven't run yet, in name order and each in its own transaction, and records them in a `migrations` table. An empty file is skipped until it has SQL in it. There are no down migrations, and you undo one by writing another that reverses it.
+This runs the files that haven't run yet, in name order and each in its own transaction, and records them in a `migrations` table. There are no down migrations, and editing a file that has already run changes nothing, so you undo one by writing another. A migration that fails is rolled back and stops the run, which exits with 1.
 
-Migrations are recorded by file name, and editing one that has already run changes nothing. A migration that fails is rolled back and stops the run, which exits with 1, while the ones before it stay recorded.
-
-On SQLite, foreign keys are off while a migration runs, which lets you [rebuild a table](https://www.sqlite.org/lang_altertable.html#otheralter) without its `DROP TABLE` deleting the rows that point at the table, though it also means a delete doesn't cascade. Before the migration commits, every foreign key is checked, and a row that points nowhere fails the migration.
+On SQLite, foreign keys are off while a migration runs, which lets you [rebuild a table](https://www.sqlite.org/lang_altertable.html#otheralter) without deleting the rows that point at it. Every foreign key is checked before the migration commits.
 
 > [!NOTE]
 > MySQL commits `CREATE`, `ALTER` and `DROP` immediately, outside the transaction. A migration that fails partway can leave some of its changes behind.
 
 ### Checking what has run
 
-After a deploy, `migrations:list` shows when each file ran, or that it's still pending:
+`migrations:list` shows when each file ran, or that it's still pending:
 
 ```sh
 php bin/console migrations:list
 ```
 
 ```text
-20261012093000-add_notes.sql  ran 2026-10-12 09:31:04 UTC
-20261019112938-add_tags.sql   pending
+20261012093000-create_books.sql  ran 2026-10-12 09:31:04 UTC
+20261019112938-create_loans.sql  pending
 ```
 
 ### Running migrations from code
 
-`Sapling\Migrations` runs a folder of migrations on any `Db`, as `migrations:run` does on the app's database. Use it for another database, such as one file per customer, or to set up a database in a test:
+`Sapling\Migrations` runs a folder of migrations on any `Db`. Use it for another database, such as one file per branch of the library, or to set up a database in a test:
 
 ```php
 use Sapling\Db;
 use Sapling\Migrations;
 
-$db = Db::sqlite("/data/customers/{$customerId}.db");
-$ran = new Migrations($db, $app->path('database/customer-migrations'))->run();
+$db = Db::sqlite("/data/branches/{$branchId}.db");
+$ran = new Migrations($db, $app->path('database/branch-migrations'))->run();
 ```
 
-`run()` prints nothing and returns the names of the files it ran. A failed file makes it throw a `RuntimeException` that names the file. `all()` returns each file with the UTC time it ran, or `null` while it's pending.
+`run()` prints nothing and returns the names of the files it ran. A failed file makes it throw a `RuntimeException` that names the file.
 
 ## Method reference
 

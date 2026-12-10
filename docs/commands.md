@@ -14,27 +14,27 @@
 
 ## Introduction
 
-A command is a class you run from the terminal, such as `php bin/console notes:prune`, for jobs that don't belong behind a URL. It gets its dependencies from the same container as your actions.
+A command is a class you run from the terminal, such as `php bin/console loans:prune`, for jobs that don't belong behind a URL. It gets its dependencies from the same container as your actions.
 
 ## Writing a command
 
-A command is written much like an action. It's a class in `app/` with a `#[Command]` attribute, and its `__invoke()` takes a `Console` and returns an exit code:
+A command is a class in `app/` with a `#[Command]` attribute, whose `__invoke()` takes a `Console` and returns an exit code:
 
 ```php
-namespace App\Notes;
+namespace App\Loans;
 
 use Sapling\Attributes\Command;
 use Sapling\Cli\Console;
 use Sapling\Db;
 
-#[Command('notes:prune', 'Delete notes older than --days=30', ['days'])]
-final class PruneNotes
+#[Command('loans:prune', 'Delete loans returned more than --days=365 ago', ['days'])]
+final class PruneLoans
 {
     public function __construct(private Db $db) {}
 
     public function __invoke(Console $console): int
     {
-        $days = $console->option('days')->int(30);
+        $days = $console->option('days')->int(365);
 
         if ($days < 1) {
             $console->error('--days must be a whole number of at least 1.');
@@ -43,32 +43,32 @@ final class PruneNotes
         }
 
         $sql = <<<SQL
-            DELETE FROM notes
-            WHERE created_at < datetime('now', ?)
+            DELETE FROM loans
+            WHERE returned_at < datetime('now', ?)
             SQL;
 
         $deleted = $this->db->run($sql, ["-{$days} days"]);
-        $console->line("Deleted {$deleted} notes.");
+        $console->line("Deleted {$deleted} loans.");
 
         return Console::SUCCESS;
     }
 }
 ```
 
-`#[Command]` takes the command's name and a description, which `commands:list` shows grouped by the part of the name before the colon. Its third argument names the [options and flags](#options-and-flags) the command takes.
+`#[Command]` takes the command's name, a description for `commands:list`, and the names of the [options and flags](#options-and-flags) the command takes.
 
 ## Running commands
 
 ```sh
-php bin/console notes:prune --days=7
+php bin/console loans:prune --days=90
 ```
 
-Run without a name, `bin/console` lists every command, and an unknown name prints the same list and exits with 1. With `--help` after its name, a command prints its description and doesn't run.
+Run without a name, `bin/console` lists every command. With `--help` after its name, a command prints its description and doesn't run.
 
-There's no scheduler built in, and commands that should run regularly go in the server's crontab:
+Commands that should run regularly go in the server's crontab:
 
 ```sh
-0 3 * * * php /path/to/app/bin/console notes:prune
+0 3 * * * php /path/to/app/bin/console loans:prune
 ```
 
 > [!WARNING]
@@ -76,57 +76,55 @@ There's no scheduler built in, and commands that should run regularly go in the 
 
 ## Input
 
-`Console` reads the words after the command name in three ways. `--name=value` is an option, `--name` on its own is a flag, and any other word is an argument. One dash works as two, which makes `-n` the flag `n`, while a lone `-`, the usual name for standard input, and a number such as `-5` are still arguments. Every word after `--` is an argument, even one that starts with dashes.
+`Console` reads the words after the command name in three ways. `--name=value` is an option, `--name` on its own is a flag, and any other word is an argument. Every word after `--` is an argument.
 
 ### Arguments
 
-Arguments are read by their position after the command name, counting from 0. Like request input, `arg()` returns a [`Value`](values.md):
+Arguments are read by their position after the command name, counting from 0, and `arg()` returns a [`Value`](values.md):
 
 ```php
-// php bin/console users:add ann@example.com
+// php bin/console members:add ann@example.com
 $email = $console->arg(0)->string();        // ann@example.com
-$role = $console->arg(1)->string('member'); // member
+$type = $console->arg(1)->string('adult');  // adult
 ```
 
-`$console->args` holds every argument as a list of strings, and joining it puts a name typed without quotes back together:
+`$console->args` holds every argument as a list of strings:
 
 ```php
-// php bin/console users:find Ann Smith
-$name = implode(' ', $console->args); // Ann Smith
+// php bin/console books:find The Hobbit
+$title = implode(' ', $console->args); // The Hobbit
 ```
 
 ### Options and flags
 
-`option()` also returns a `Value`, while `flag()` says whether the flag was given:
+`option()` returns a `Value`, while `flag()` says whether the flag was given:
 
 ```php
-// php bin/console notes:prune --days=7 --dry-run
-$days = $console->option('days')->int(30); // 7
-$dryRun = $console->flag('dry-run');       // true
+// php bin/console loans:prune --days=90 --dry-run
+$days = $console->option('days')->int(365); // 90
+$dryRun = $console->flag('dry-run');         // true
 ```
 
-An option that's missing or isn't of the type you read gives the default, as `--days=soon` gives 30.
-
-A command takes only the options and flags its `#[Command]` names, here `['days', 'dry-run']`. Any other, such as a misspelt `--dry-rnu`, stops the command before it runs. It prints `Unknown option: --dry-rnu` and exits with 1.
+A command takes only the options and flags its `#[Command]` names, here `['days', 'dry-run']`. Any other, such as a misspelt `--dry-rnu`, prints `Unknown option: --dry-rnu` and exits with 1 before the command runs.
 
 > [!WARNING]
-> Options need `=`. For `--days 7`, `option('days')` throws a `UsageException`, as `flag('force')` does for `--force=yes`.
+> Options need `=`. For `--days 90`, `option('days')` throws a `UsageException`.
 
 ## Output
 
 `line()` prints to standard output and `error()` to standard error:
 
 ```php
-$console->line("Deleted {$deleted} notes.");
-$console->error('No such user.');
+$console->line("Deleted {$deleted} loans.");
+$console->error('No such member.');
 ```
 
-`table()` prints rows as columns, lined up two spaces apart, with a backed enum as its value. An empty row prints a blank line:
+`table()` prints rows as lined-up columns:
 
 ```php
 $console->table([
-    ['ann@example.com', 'admin'],
-    ['bob@example.com', 'member'],
+    ['The Hobbit', 'due 2026-11-02'],
+    ['Dune', 'due 2026-11-09'],
 ]);
 ```
 
@@ -134,19 +132,19 @@ $console->table([
 
 A command returns `Console::SUCCESS` (0) or `Console::FAILURE` (1), which becomes its exit code.
 
-For a usage mistake, throw a `Sapling\Cli\UsageException`, as `option()` does for `--days 7`. It prints only its message and exits with 1, with no trace and nothing logged:
+For a usage mistake, throw a `Sapling\Cli\UsageException`. It prints only its message and exits with 1:
 
 ```php
 if (blank($email)) {
-    throw new UsageException('Usage: php bin/console users:add <email>');
+    throw new UsageException('Usage: php bin/console members:add <email>');
 }
 ```
 
-Any other exception, such as an `InvalidArgumentException` from a bug, is a crash. It prints the error with its trace and exits with 1, and is also logged when `error_log` is set.
+Any other exception is a crash. It prints the error with its trace and exits with 1, and is also logged when `error_log` is set.
 
 ## Adding commands in code
 
-Like routes, commands can be added in code for [one-file apps](app.md#one-file-apps), with `$app->commands->add()` taking a class name, an object or a closure, followed by the description and the names of its options and flags:
+For [one-file apps](app.md#one-file-apps), `$app->commands->add()` takes the name, a class name, an object or a closure, the description and the names of its options and flags:
 
 ```php
 use Sapling\Cli\Console;
@@ -157,8 +155,6 @@ $app->commands->add('greet', function (Console $console): int {
     return Console::SUCCESS;
 }, 'Say hello');
 ```
-
-Two commands with the same name stop the app with a `LogicException` that names both.
 
 ## Built-in commands
 

@@ -6,7 +6,6 @@
     - [Passing data to the action](#passing-data-to-the-action)
 - [Registering middleware](#registering-middleware)
     - [For part of the site](#for-part-of-the-site)
-    - [The order middleware runs in](#the-order-middleware-runs-in)
 - [Built-in middleware](#built-in-middleware)
     - [Security headers](#security-headers)
     - [Cross-site request protection](#cross-site-request-protection)
@@ -42,34 +41,7 @@ Like an action, middleware gets its constructor arguments from the [container](c
 
 ### Answering early
 
-Middleware doesn't have to call `$next`. Returning its own response stops the request there, as a login check does:
-
-```php
-use Closure;
-use Sapling\Http\Request;
-use Sapling\Http\Response;
-use Sapling\Http\Session;
-
-final class RequireLogin
-{
-    public function __construct(private Session $session) {}
-
-    public function __invoke(Request $request, Closure $next): Response
-    {
-        if ($this->session->get('user_id')->int() === 0) {
-            return Response::redirect('/login');
-        }
-
-        return $next($request);
-    }
-}
-```
-
-Calling `abort()` stops the request too, and the middleware around the code that called it sees the `HttpException` as a response rather than an exception. A crash arrives the same way, as a 500.
-
-### Passing data to the action
-
-An action is built after its middleware has run, so middleware can put an object in the [container](container.md) with `set()` for the action to ask for in its constructor. This `RequireLogin` passes the signed-in user on:
+Middleware doesn't have to call `$next`. Returning its own response stops the request there, as this login check does for a visitor who isn't signed in:
 
 ```php
 use Closure;
@@ -87,34 +59,37 @@ final class RequireLogin
 
     public function __invoke(Request $request, Closure $next): Response
     {
-        $id = $this->session->get('user_id')->int();
+        $id = $this->session->get('member_id')->int();
 
         if ($id === 0) {
             return Response::redirect('/login');
         }
 
-        $user = new CurrentUser($id);
-        $this->container->set(CurrentUser::class, $user);
+        $this->container->set(CurrentMember::class, new CurrentMember($id));
 
         return $next($request);
     }
 }
 ```
 
-`CurrentUser` is a class of your own:
+Calling `abort()` stops the request too, and the middleware around it sees the `HttpException` as a response rather than an exception. A crash arrives the same way, as a 500.
+
+### Passing data to the action
+
+An action is built after its middleware has run, so middleware can put an object in the container with `set()`, as `RequireLogin` does above. `CurrentMember` is a class of your own:
 
 ```php
-final readonly class CurrentUser
+final readonly class CurrentMember
 {
     public function __construct(public int $id) {}
 }
 ```
 
-An action behind `RequireLogin`, added with `$app->middleware(RequireLogin::class, prefix: '/admin')` or `#[Middleware(RequireLogin::class)]`, gets it with `__construct(private CurrentUser $user)`.
+An action behind `RequireLogin` gets it with `__construct(private CurrentMember $member)`.
 
 ## Registering middleware
 
-Middleware is added in `bootstrap.php`, which the server and your tests both load. `$app->middleware()` adds it around every request and takes a class name, an object or a closure:
+Add middleware in `bootstrap.php` with `$app->middleware()`, which takes a class name, an object or a closure. The first one added is outermost, and an action's [`#[Middleware]`](routing.md#route-middleware) runs inside all of it:
 
 ```php
 use Sapling\Http\Middleware\Cors;
@@ -123,7 +98,7 @@ use Sapling\Http\Response;
 
 $app->middleware(NoIndex::class);
 
-$app->middleware(new Cors(['https://app.example']));
+$app->middleware(new Cors(['https://catalogue.example']));
 
 $app->middleware(function (Request $request, Closure $next): Response {
     return $next($request)->withHeader('Cache-Control', 'no-store');
@@ -132,15 +107,11 @@ $app->middleware(function (Request $request, Closure $next): Response {
 
 ### For part of the site
 
-A `prefix` limits middleware to a path and the paths below it, compared URL-decoded as [routes are](routing.md#how-routes-match). `/api` covers `/api/notes` but not `/apis`:
+A `prefix` limits middleware to a path and the paths below it. `/staff` covers `/staff/members` but not `/staffroom`:
 
 ```php
-$app->middleware(Cors::class, prefix: '/api');
+$app->middleware(RequireLogin::class, prefix: '/staff');
 ```
-
-### The order middleware runs in
-
-The first middleware added with `$app->middleware()` is outermost, an action's [`#[Middleware]`](routing.md#route-middleware) runs inside all of it, and the action is only built after its middleware has run, as the [request lifecycle](requests.md#the-request-lifecycle) shows.
 
 ## Built-in middleware
 
@@ -154,41 +125,37 @@ Sapling comes with three, in `Sapling\Http\Middleware`. A new app's `bootstrap.p
 
 ### Security headers
 
-`SecurityHeaders` sends `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and a content policy. The policy only lets scripts come from files on your own site, while styles, images and fonts can also come from any HTTPS site. Inline styles are allowed, `<style>` blocks and `style` attributes included.
+`SecurityHeaders` sends `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and a content policy. The policy only lets scripts come from files on your own site, while styles, images and fonts can also come from any HTTPS site.
 
 > [!WARNING]
 > Inline scripts are blocked, and browsers only report it in the console. The policy stops `<script>` blocks, `onclick` attributes, and libraries such as Alpine.js that evaluate strings.
 
-To loosen the policy, set `content_policy` in `config.php`. Each directive replaces the default of the same name and leaves the rest:
+To loosen the policy, set `content_policy` in `config.php`. Each directive replaces the default of the same name:
 
 ```php
 'content_policy' => ['script-src' => "'self' https://unpkg.com"],
 ```
 
-`SecurityHeaders::POLICY` holds the defaults, and an action that sets one of these headers itself keeps it.
+An action that sets one of these headers itself keeps it.
 
 ### Cross-site request protection
 
-`Csrf` answers with a 403 when a browser sends a POST, PUT, PATCH or DELETE from another site. Browsers say where a request comes from in the `Sec-Fetch-Site` header, or in `Origin` when they're older, so your forms need no token.
-
-Scripts and servers send neither header, and their requests pass unless they carry the session cookie. A request with the cookie but neither header could be a forged one from a browser too old to send them.
+`Csrf` answers with a 403 when a browser sends a POST, PUT, PATCH or DELETE from another site. Browsers say where a request comes from in the `Sec-Fetch-Site` header, so your forms need no token. Scripts and servers send no such header, and their requests pass unless they carry the session cookie.
 
 > [!NOTE]
-> Every browser since 2023 sends `Sec-Fetch-Site`, and a page can't fake it. Only the same origin can write. A form on a subdomain is same-site but not same-origin, and needs the subdomain listed in `cors_origins`.
+> Only the same origin can write. A form on a subdomain is same-site but not same-origin, and needs the subdomain listed in `cors_origins`.
 
 ### CORS
 
-`Cors` lets the sites in `cors_origins` call your app from a browser, answering the browser's preflight requests and adding the CORS headers to responses:
+`Cors` lets the sites in `cors_origins` call your app from a browser:
 
 ```php
 // config.php
-'cors_origins' => ['https://app.example'],
+'cors_origins' => ['https://catalogue.example'],
 'cors_credentials' => true,
 ```
 
-Write each site as browsers send it, in lowercase and without a trailing slash, or use `*` for any site. With `*`, other sites can only read, because `Csrf` compares `Origin` exactly and lets through writes from sites listed by name. `cors_credentials` lets the listed sites send cookies, which browsers don't allow with `*`. A setting that could never work, such as `*` with `cors_credentials`, throws an `InvalidArgumentException` the first time `Cors` runs.
-
-The [session cookie](sessions.md#introduction) is SameSite=Lax, and browsers leave it off a `fetch()` from another domain. With `cors_credentials`, only a site on a subdomain of your own, such as `app.example.com` calling `api.example.com`, gets the visitor's session.
+Write each site as browsers send it, in lowercase and without a trailing slash, or use `*` for any site, which can then only read. `cors_credentials` lets the listed sites send cookies, though browsers only send the [session cookie](sessions.md#introduction) from a subdomain of your own.
 
 ### Recommended order
 
@@ -198,7 +165,7 @@ Used together, the built-in middleware goes first, then your own:
 $app->middleware(SecurityHeaders::class);                 // headers on every response, refusals included
 $app->middleware(Cors::class, prefix: '/api');            // answers preflights before anything refuses them
 $app->middleware(Csrf::class);                            // refuses cross-site writes before your code runs
-$app->middleware(RequireLogin::class, prefix: '/admin');  // then your own
+$app->middleware(RequireLogin::class, prefix: '/staff');  // then your own
 ```
 
 > [!WARNING]
