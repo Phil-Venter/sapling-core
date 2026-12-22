@@ -31,7 +31,7 @@ final class Data
 	/** @param array<array-key, mixed> $data */
 	public static function toForm(array $data): string
 	{
-		return http_build_query($data);
+		return http_build_query(self::toFields($data));
 	}
 
 	/** @return array<array-key, mixed> */
@@ -40,6 +40,28 @@ final class Data
 		$data = [];
 		parse_str($form, $data);
 		return $data;
+	}
+
+	/**
+	 * The fields with each backed enum as its value, and each Stringable and float as a string, at any depth. toForm() and a multipart body send them this way.
+	 *
+	 * @template K of array-key
+	 * @param array<K, mixed> $data
+	 * @return array<K, mixed>
+	 */
+	public static function toFields(array $data): array
+	{
+		return array_map(
+			fn(mixed $value) => match (true) {
+				is_array($value) => self::toFields($value),
+				$value instanceof \BackedEnum => $value->value,
+				$value instanceof \Stringable => (string) $value,
+				// PHP's own cast rounds to the 14 digits of php.ini's precision.
+				is_float($value) => sprintf('%.*H', -1, $value),
+				default => $value,
+			},
+			$data,
+		);
 	}
 
 	/**

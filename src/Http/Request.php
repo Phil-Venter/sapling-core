@@ -27,10 +27,10 @@ final class Request
 	public function __construct(
 		public readonly string $method,
 		string                 $path,
-		private array          $query = [],
-		private array          $input = [],
+		private readonly array $query = [],
+		private readonly array $input = [],
 		private array          $headers = [],
-		private array          $cookies = [],
+		private readonly array $cookies = [],
 		public readonly array  $files = [],
 		public readonly string $body = '',
 		public readonly string $ip = '',

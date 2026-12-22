@@ -48,6 +48,11 @@ final readonly class Value
 	 */
 	public function float(?float $default = 0.0): ?float
 	{
+		// Casting a float to a string for filter_var() would round it.
+		if (is_float($this->raw) && is_finite($this->raw)) {
+			return $this->raw;
+		}
+
 		$float = $this->filter(FILTER_VALIDATE_FLOAT);
 		return is_float($float) ? $float : $default;
 	}

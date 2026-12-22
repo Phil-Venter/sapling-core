@@ -66,7 +66,9 @@ final readonly class Migrations
 	public function all(): array
 	{
 		$this->db->run(self::CREATE_TABLE);
-		$files = glob("{$this->dir}/*.sql");
+		// glob() reads [1] in the folder's path as a pattern that matches 1.
+		$dir = str_replace('[', '[[]', $this->dir);
+		$files = glob("{$dir}/*.sql");
 		$rows = $this->db->all('SELECT name, ran_at FROM migrations');
 		/** @var array<string, string> $ran */
 		$ran = array_column($rows, 'ran_at', 'name');
@@ -97,7 +99,7 @@ final readonly class Migrations
 					$table = $check->get('table')->string();
 					$parent = $check->get('parent')->string();
 					throw new \RuntimeException(
-						"{$name} leaves a row in {$table} that points at a missing row in {$parent}",
+						"{$name} rolled back: a row in {$table} points at a missing row in {$parent}",
 					);
 				}
 			}

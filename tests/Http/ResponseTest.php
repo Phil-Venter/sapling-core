@@ -17,6 +17,19 @@ test('withHeader() replaces a header whatever the case of its name', function ()
 	expect($response->headers)->toBe(['content-type' => 'text/csv']);
 });
 
+test('a header with a line break or NUL in it is refused', function (Closure $build) {
+	expect($build)->toThrow(InvalidArgumentException::class, 'has a line break or NUL in it');
+})->with([
+	'in the constructor' => [fn() => Response::redirect("/books\nX-Injected: yes")],
+	'in withHeader()' => [fn() => Response::text('hi')->withHeader('X-Note', "a\r\nb")],
+	'in the name' => [fn() => Response::text('hi')->withHeader("X-Note\n", 'a')],
+	'in a list' => [fn() => Response::text('hi')->withHeader('Set-Cookie', ['a=1', "b=2\0"])],
+]);
+
+test('a status outside 100-599 is refused', function (int $status) {
+	expect(fn() => new Response('', $status))->toThrow(InvalidArgumentException::class, "{$status} isn't a status");
+})->with([0, 99, 600]);
+
 test('send() skips the body for 1xx, 204 and 304', function (int $status) {
 	ob_start();
 	new Response('should not appear', $status)->send();

@@ -4,7 +4,7 @@ variant = "loose"
 file = "src/App.php"
 code = "invalid-return-statement"
 message = 'Invalid return type for function `Sapling\App::resolve`: expected `(callable(...mixed=): mixed)`, but found `object`.'
-count = 1
+count = 2
 
 [[issues]]
 file = "src/App.php"

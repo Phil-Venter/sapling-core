@@ -13,7 +13,7 @@ final class Response
 	public private(set) ?string $file = null;
 
 	/**
-	 * Use html(), text(), json(), redirect() or file() for the common cases. A backed enum header is sent as its value.
+	 * Use html(), text(), json(), redirect() or file() for the common cases. A backed enum header is sent as its value. A status outside 100-599, or a header with a line break or NUL in it, throws an InvalidArgumentException.
 	 *
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum>> $headers
 	 */
@@ -21,7 +21,15 @@ final class Response
 		public private(set) string $body = '',
 		public private(set) int    $status = 200,
 		public private(set) array  $headers = [],
-	) {}
+	) {
+		if ($status < 100 || $status > 599) {
+			throw new \InvalidArgumentException("{$status} isn't a status");
+		}
+
+		foreach ($headers as $name => $value) {
+			$this->checkHeader($name, $value);
+		}
+	}
 
 	public static function html(string $html, int $status = 200): self
 	{
@@ -79,13 +87,14 @@ final class Response
 	}
 
 	/**
-	 * A copy with the header set, replacing any of the same name, ignoring case.
+	 * A copy with the header set, replacing any of the same name, ignoring case. A line break or NUL in it throws an InvalidArgumentException.
 	 *
 	 * @param string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum> $value
 	 */
 	#[\NoDiscard('the original response is unchanged')]
 	public function withHeader(string $name, string|int|float|\Stringable|\BackedEnum|array $value): self
 	{
+		$this->checkHeader($name, $value);
 		$copy = clone $this;
 		$copy->headers = array_filter(
 			$copy->headers,
@@ -143,5 +152,24 @@ final class Response
 		}
 
 		echo $this->body;
+	}
+
+	/** @param string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum> $values */
+	private function checkHeader(string $name, string|int|float|\Stringable|\BackedEnum|array $values): void
+	{
+		if (!is_array($values)) {
+			$values = [$values];
+		}
+
+		foreach ($values as $value) {
+			if ($value instanceof \BackedEnum) {
+				$value = $value->value;
+			}
+
+			// PHP leaves out a header with a line break in it, with only a warning.
+			if (preg_match('/[\r\n\0]/', "{$name}{$value}") === 1) {
+				throw new \InvalidArgumentException("Header {$name} has a line break or NUL in it");
+			}
+		}
 	}
 }

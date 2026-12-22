@@ -284,8 +284,8 @@ $location = $response->header('location')->string();
 | `Response::redirect($url, $status = 302)` | Returns a redirect |
 | `Response::file($path, $name = null)` | Returns a download, read from disk while it's sent. Throws `RuntimeException` when the file is missing |
 | `header($name)` | Returns a header, case-insensitive, as a `Value`. One set to a list, such as several `Set-Cookie` values, is read with `rawArray()` |
-| `withHeader($name, $value)` | Returns a copy with the header set, replacing one of the same name |
+| `withHeader($name, $value)` | Returns a copy with the header set, replacing one of the same name. Throws `InvalidArgumentException` for a line break or NUL in it |
 | `data(...$keys)` | Returns a field from the body decoded by its `Content-Type`, as a `Value`. More keys read deeper, and no key gives the whole body |
 | `send()` | Sends the response. `App::run()` calls it |
 | `$response->status`, `headers`, `body`, `file` | Read-only. `headers` keeps each name as it was set, and `file` holds a download's path |
-| `new Response($body, $status = 200, $headers = [])` | Builds any other response |
+| `new Response($body, $status = 200, $headers = [])` | Builds any other response. Throws `InvalidArgumentException` for a status outside 100-599, or a header with a line break or NUL in it |

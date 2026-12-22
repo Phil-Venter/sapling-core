@@ -28,7 +28,7 @@ final class HttpException extends \RuntimeException
 	];
 
 	/**
-	 * Without a message, the standard phrase for the status, such as Not Found, or Error for one it doesn't know.
+	 * Without a message, the standard phrase for the status, such as Not Found, or Error for one it doesn't know. A status outside 100-599 throws an InvalidArgumentException.
 	 *
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 */
@@ -38,6 +38,10 @@ final class HttpException extends \RuntimeException
 		public readonly array $headers = [],
 		?\Throwable           $previous = null,
 	) {
+		if ($status < 100 || $status > 599) {
+			throw new \InvalidArgumentException("{$status} isn't a status");
+		}
+
 		parent::__construct($message ?? self::PHRASES[$status] ?? 'Error', $status, $previous);
 	}
 }

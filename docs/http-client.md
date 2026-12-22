@@ -52,7 +52,7 @@ A header with a line break or a NUL byte in it throws an `InvalidArgumentExcepti
 
 ### Uploading files
 
-An array body is sent as multipart form data, with files as `CURLFile`:
+An array body is sent as multipart form data, with files as `CURLFile` and backed enums as their values:
 
 ```php
 $body = [

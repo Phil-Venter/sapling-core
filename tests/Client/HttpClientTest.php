@@ -93,6 +93,13 @@ test('a header can be an int or a backed enum', function () {
 	expect($sent)->toBe(['x-page' => '2', 'x-filter' => 'open']);
 });
 
+test('a multipart body sends a backed enum as its value and a file as it is', function () {
+	$file = new CURLFile(__FILE__);
+	[$sent] = sentBy(fn(HttpClient $http) => $http->send('POST', '/', ['status' => Filter::Open, 'cover' => $file]));
+
+	expect($sent)->toBe(['status' => 'open', 'cover' => $file]);
+});
+
 test('a header with a line break or NUL in it is refused', function (array $headers) {
 	expect(fn() => $this->client->send('GET', '/', headers: $headers))->toThrow(InvalidArgumentException::class);
 })->with([

@@ -1,6 +1,7 @@
 <?php
 
 use Sapling\Http\HttpException;
+use Sapling\Tests\Fixtures\Filter;
 use Sapling\Tests\Fixtures\Priority;
 use Sapling\Value;
 
@@ -43,6 +44,7 @@ test('attrs() writes an escaped attribute, or nothing for an empty value', funct
 })->with([
 	'a value to escape' => ['title', '"><script>', 'title="&quot;&gt;&lt;script&gt;"'],
 	'a list, without its empty items' => ['class', ['col', '0', '', null], 'class="col 0"'],
+	'a backed enum in a list' => ['class', ['col', Filter::Open], 'class="col open"'],
 	'a list of only empty items' => ['class', ['', null], ''],
 	'0' => ['tabindex', 0, 'tabindex="0"'],
 	'true, as a bare attribute' => ['required', true, 'required'],

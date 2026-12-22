@@ -70,6 +70,14 @@ test('a backed enum is bound as its value', function () {
 	expect($row)->toBe(['int' => 1, 'string' => 'open']);
 });
 
+test('a float keeps every digit', function () {
+	$this->db->run('CREATE TABLE readings (amount REAL)');
+	$this->db->run('INSERT INTO readings (amount) VALUES (?)', [1_234_567_890.123_456]);
+
+	expect($this->db->one('SELECT amount FROM readings'))->toBe(['amount' => 1_234_567_890.123_456]);
+	expect($this->db->value('SELECT count(*) FROM readings WHERE amount = ?', [1_234_567_890.123_456])->int())->toBe(1);
+});
+
 test('transaction() commits the closure\'s writes', function (bool $committed) {
 	$id = $this->db->transaction(function (Db $db) use ($committed) {
 		$db->run("INSERT INTO notes (body) VALUES ('kept')");

@@ -282,7 +282,7 @@ describe('middleware', function () {
 		'the path itself' => ['/notes', '/notes', true],
 		'below it, trailing slash in the prefix' => ['/notes/', '/notes/7', true],
 		'no leading slash in the prefix' => ['notes', '/notes/7', true],
-		'slashes to spare in a path built by hand' => ['/notes', '//notes//7/', true],
+		'slashes to spare in both' => ['//notes//7', '//notes//7/', true],
 		'a longer name' => ['/note', '/notes', false],
 		'elsewhere' => ['/notes', '/guarded', false],
 	]);
@@ -572,6 +572,18 @@ describe('onError() for crashes', function () {
 			'GET / failed: TypeError: ',
 		],
 	]);
+});
+
+describe('a response that can\'t be sent', function () {
+	test('a status outside 100-599 is a logged 500', function () {
+		$app = new App(FIXTURES);
+		$app->router->add('GET', '/', fn() => abort(0));
+
+		[$response, $log] = captureErrorLog(fn() => $app->handle(new Request('GET', '/')));
+
+		expect($response->status)->toBe(500);
+		expect($log[0])->toContain("GET / failed: InvalidArgumentException: 0 isn't a status");
+	});
 });
 
 describe('testing', function () {

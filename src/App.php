@@ -176,7 +176,8 @@ final class App
 	 */
 	public function middleware(string|object $middleware, string $prefix = ''): void
 	{
-		$prefix = rawurldecode(trim($prefix, '/'));
+		$tidy = (string) preg_replace('#/+#', '/', $prefix);
+		$prefix = rawurldecode(trim($tidy, '/'));
 		if ($prefix !== '') {
 			$prefix = "/{$prefix}";
 		}
@@ -280,7 +281,11 @@ final class App
 	/** @param class-string|object $handler */
 	private function resolve(string|object $handler): callable
 	{
-		return is_string($handler) ? $this->container->get($handler) : $handler;
+		if (is_string($handler)) {
+			return $this->container->get($handler);
+		}
+
+		return $handler;
 	}
 
 	/** @param non-empty-list<class-string|object> $layers */

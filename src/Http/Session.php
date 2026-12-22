@@ -21,7 +21,7 @@ final class Session
 	/**
 	 * $lifetime is the seconds the cookie and an idle session last, and 0 leaves both to php.ini.
 	 */
-	public function __construct(private int $lifetime = 0) {}
+	public function __construct(private readonly int $lifetime = 0) {}
 
 	public function get(string|int ...$keys): Value
 	{
@@ -29,8 +29,15 @@ final class Session
 		return new Value($_SESSION)->get(...$keys);
 	}
 
+	/**
+	 * A key that's a whole number or has a | in it throws an InvalidArgumentException, since PHP can't save it.
+	 */
 	public function set(string $key, mixed $value): void
 	{
+		if (preg_match('/^-?[0-9]+$|\|/D', $key) === 1) {
+			throw new \InvalidArgumentException("{$key} can't be a session key");
+		}
+
 		$this->start();
 		$_SESSION[$key] = $value;
 	}
@@ -87,7 +94,9 @@ final class Session
 		}
 
 		$https = !in_array($_SERVER['HTTPS'] ?? '', ['', 'off'], true);
-		$proxiedHttps = ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+		// Each proxy in a chain can add its own, as in https,http, and the first is the visitor's.
+		$forwarded = explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0];
+		$proxiedHttps = strtolower(trim($forwarded)) === 'https';
 
 		$options = [
 			'cookie_httponly' => true,

@@ -37,6 +37,13 @@ test('all() gives each file the time it ran, or null while pending', function ()
 	expect($all['002_tags.sql'])->toBeNull();
 });
 
+test('a folder with square brackets in its path is read', function () {
+	mkdir("{$this->dir}/app[1]");
+	file_put_contents("{$this->dir}/app[1]/001_notes.sql", 'CREATE TABLE notes (id INTEGER PRIMARY KEY);');
+
+	expect(new Migrations($this->db, "{$this->dir}/app[1]")->run())->toBe(['001_notes.sql']);
+});
+
 test('an empty file is not recorded', function () {
 	($this->migration)('001_notes.sql', "\n");
 
@@ -90,7 +97,7 @@ test('a migration that leaves an orphaned row rolls back', function () {
 	expect(fn() => $this->migrations->run())
 		->toThrow(
 			RuntimeException::class,
-			'002_drop_users.sql leaves a row in notes that points at a missing row in users',
+			'002_drop_users.sql rolled back: a row in notes points at a missing row in users',
 		);
 	expect($this->db->value('SELECT count(*) FROM users')->int())->toBe(1);
 	expect(array_column($this->db->all('SELECT name FROM migrations'), 'name'))->toBe(['001_users.sql']);

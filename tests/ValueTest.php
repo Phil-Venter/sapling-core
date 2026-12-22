@@ -45,6 +45,8 @@ test('float() takes numbers', function (mixed $value, float $expected) {
 	expect(new Value($value)->float(-1.0))->toBe($expected);
 })->with([
 	'a decimal string' => ['1.5', 1.5],
+	'a float with more than 14 digits' => [1_234_567_890.123_456, 1_234_567_890.123_456],
+	'infinity' => [INF, -1.0],
 	'text' => ['abc', -1.0],
 	'missing' => [null, -1.0],
 	'an array' => [['1.5'], -1.0],

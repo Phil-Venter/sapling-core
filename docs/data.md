@@ -34,6 +34,8 @@ $query = Data::toForm(['q' => 'dune', 'page' => 2]);  // q=dune&page=2
 $fields = Data::fromForm('a=1&b[]=2&b[]=3');          // ['a' => '1', 'b' => ['2', '3']]
 ```
 
+`toForm()` sends a backed enum as its value and a `Stringable` object as its text.
+
 ## XML
 
 `Data` leaves XML to PHP's SimpleXML. `simplexml_load_string()` reads it into objects, and `(string)` turns an element into its text:
@@ -67,4 +69,5 @@ $data = Data::decode($body, 'application/json; charset=utf-8');
 | `fromJson($json)` | Decodes JSON, with objects as arrays. Throws `JsonException` when it's invalid |
 | `toForm($data)` | Returns a URL-encoded form body, the same format as a query string |
 | `fromForm($form)` | Decodes a URL-encoded form body |
+| `toFields($data)` | Returns the array with backed enums as their values, and `Stringable` objects and floats as strings, as `toForm()` and a multipart body send them |
 | `decode($body, $contentType)` | Decodes JSON or a form by its `Content-Type`. Any other type gives the body as it is |

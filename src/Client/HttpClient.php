@@ -44,6 +44,10 @@ final class HttpClient
 			$sent[$name] = "{$value}";
 		}
 
+		if (is_array($body)) {
+			$body = Data::toFields($body);
+		}
+
 		if ($this->fake !== null) {
 			return ($this->fake)($method, $url, $body, $sent);
 		}

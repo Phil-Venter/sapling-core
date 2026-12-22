@@ -113,7 +113,7 @@ $this->session->destroy();
 | Method | What it does |
 | --- | --- |
 | `get(...$keys)` | Returns a value as a [`Value`](values.md), as in `get('member_id')->int()`. More keys read deeper |
-| `set($key, $value)` | Stores a value |
+| `set($key, $value)` | Stores a value. Throws `InvalidArgumentException` for a key that's a whole number or has a `\|` in it, which PHP can't save |
 | `forget($key)` | Removes a value |
 | `getFlash(...$keys)` | Returns a value the previous request stored with `setFlash()`, as a `Value`. More keys read deeper |
 | `setFlash($key, $value)` | Stores a value that only the next request can read |

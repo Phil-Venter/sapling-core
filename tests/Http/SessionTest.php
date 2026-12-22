@@ -41,6 +41,8 @@ test('the cookie is HttpOnly, SameSite=Lax and Secure over HTTPS', function (arr
 })->with([
 	'HTTPS' => [['HTTPS' => 'on'], true],
 	'behind a TLS proxy' => [['HTTP_X_FORWARDED_PROTO' => 'https'], true],
+	'behind two TLS proxies' => [['HTTP_X_FORWARDED_PROTO' => 'https, http'], true],
+	'plain HTTP to the first of two proxies' => [['HTTP_X_FORWARDED_PROTO' => 'http,https'], false],
 	'HTTPS off' => [['HTTPS' => 'off', 'HTTP_X_FORWARDED_PROTO' => 'http'], false],
 	'HTTPS empty' => [['HTTPS' => '', 'HTTP_X_FORWARDED_PROTO' => 'http'], false],
 	'plain HTTP' => [['HTTP_X_FORWARDED_PROTO' => 'http'], false],
@@ -62,6 +64,11 @@ test('get() and getFlash() take a path of keys, as Value::get() does', function 
 	expect($next->get('user', 'id')->int())->toBe(7);
 	expect($next->getFlash('errors', 'email')->string())->toBe('Required');
 });
+
+test('set() refuses a key PHP can\'t save', function (string $key) {
+	expect(fn() => new Session()->set($key, 'x'))
+		->toThrow(InvalidArgumentException::class, "{$key} can't be a session key");
+})->with(['42', '-5', 'cart|7']);
 
 test('flash data is readable during the next request only', function () {
 	$first = new Session();

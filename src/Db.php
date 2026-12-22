@@ -132,6 +132,11 @@ final readonly class Db
 				$value = $value->value;
 			}
 
+			// PHP's own cast rounds to the 14 digits of php.ini's precision.
+			if (is_float($value)) {
+				$value = sprintf('%.*H', -1, $value);
+			}
+
 			$type = match (true) {
 				is_int($value) => \PDO::PARAM_INT,
 				is_bool($value) => \PDO::PARAM_BOOL,
