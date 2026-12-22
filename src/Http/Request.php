@@ -6,7 +6,7 @@ use Sapling\Data;
 use Sapling\Value;
 
 /**
- * An HTTP request, with its route parameters, query, body fields, headers and cookies.
+ * An HTTP request.
  */
 final class Request
 {
@@ -16,7 +16,7 @@ final class Request
 	public readonly string $path;
 
 	/**
-	 * A request built by hand, for tests. Use fromGlobals() for the current request. The path loses its repeated and trailing slashes.
+	 * A request built by hand, for tests. Use fromGlobals() for the current one.
 	 *
 	 * @param array<array-key, mixed> $query
 	 * @param array<array-key, mixed> $input
@@ -41,21 +41,22 @@ final class Request
 	}
 
 	/**
-	 * A POST with _method set to PUT, PATCH or DELETE becomes that method. A multipart body sent as one of those is read as a POST's is. When the connection comes from one of $trustedProxies, or any with ['*'], the ip is the visitor's, from X-Forwarded-For.
+	 * Behind one of $trustedProxies, or any with ['*'], the ip comes from X-Forwarded-For.
+	 *
+	 * Needs a web server, such as php -S. A script run in a terminal has no getallheaders().
 	 *
 	 * @param list<string> $trustedProxies
 	 */
 	public static function fromGlobals(array $trustedProxies = []): self
 	{
 		[$input, $files] = self::readForm();
-		$uri = $_SERVER['REQUEST_URI'] ?? '/';
 
 		return new self(
 			method: self::readMethod(),
-			path: explode('?', $uri, 2)[0],
+			path: explode('?', $_SERVER['REQUEST_URI'], 2)[0],
 			query: $_GET,
 			input: $input,
-			headers: self::readHeaders(),
+			headers: getallheaders(),
 			cookies: $_COOKIE,
 			files: $files,
 			body: (string) file_get_contents('php://input'),
@@ -66,14 +67,12 @@ final class Request
 	/** @return array{array<array-key, mixed>, array<array-key, mixed>} */
 	private static function readForm(): array
 	{
-		$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 		$type = $_SERVER['CONTENT_TYPE'] ?? '';
-
-		if ($method === 'POST' || !str_starts_with(strtolower($type), 'multipart/form-data')) {
+		if ($_SERVER['REQUEST_METHOD'] === 'POST' || !str_starts_with(strtolower($type), 'multipart/form-data')) {
 			return [$_POST, $_FILES];
 		}
 
-		// PHP reads a multipart body into $_POST and $_FILES for a POST only. A body it can't read leaves both empty, as it does for a POST.
+		// PHP reads multipart only for a POST, where a body it can't read gives empty arrays too.
 		try {
 			return request_parse_body();
 		} catch (\RequestParseBodyException) {
@@ -83,44 +82,21 @@ final class Request
 
 	private static function readMethod(): string
 	{
-		$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+		// HTML forms can only send GET and POST.
 		$field = new Value($_POST)->get('_method')->string();
 		$override = strtoupper($field);
 
-		if ($method !== 'POST' || !in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
-			return $method;
+		if (in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
+			return $override;
 		}
 
-		return $override;
-	}
-
-	/** @return array<string, string> */
-	private static function readHeaders(): array
-	{
-		$headers = [];
-		foreach ($_SERVER as $key => $value) {
-			if (!str_starts_with($key, 'HTTP_') || !is_string($value)) {
-				continue;
-			}
-
-			$name = str_replace('_', '-', strtolower(substr($key, 5)));
-			$headers[$name] = $value;
-		}
-
-		foreach (['CONTENT_TYPE' => 'content-type', 'CONTENT_LENGTH' => 'content-length'] as $key => $name) {
-			$value = $_SERVER[$key] ?? null;
-			if (is_string($value)) {
-				$headers[$name] = $value;
-			}
-		}
-
-		return $headers;
+		return $_SERVER['REQUEST_METHOD'];
 	}
 
 	/** @param list<string> $trusted */
 	private static function readIp(array $trusted): string
 	{
-		$remote = $_SERVER['REMOTE_ADDR'] ?? '';
+		$remote = $_SERVER['REMOTE_ADDR'];
 		$forwarded = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null;
 		$fromProxy = in_array('*', $trusted, true) || in_array($remote, $trusted, true);
 
@@ -177,7 +153,7 @@ final class Request
 
 		$contentType = $this->headers['content-type'] ?? '';
 
-		// parse_str() warns about a form with more fields than max_input_vars, and handle() throws the warning as an ErrorException.
+		// parse_str() warns past max_input_vars fields, and handle() throws the warning as an ErrorException.
 		try {
 			return new Value(Data::decode($this->body, $contentType))->get(...$keys);
 		} catch (\JsonException|\ErrorException $e) {

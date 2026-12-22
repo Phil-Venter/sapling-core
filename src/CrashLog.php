@@ -5,7 +5,7 @@ namespace Sapling;
 use Sapling\Http\HttpException;
 
 /**
- * Writes a crash or a 5xx HttpException to PHP's error log, with its stack trace and the exceptions that caused it.
+ * Writes a crash or a 5xx HttpException to PHP's error log, with its trace and causes.
  *
  * @internal
  */

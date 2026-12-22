@@ -8,7 +8,7 @@ use Sapling\Db;
 use Sapling\Migrations;
 
 /**
- * Runs new database/migrations/*.sql files in name order, each in a transaction, and records them.
+ * Runs the new .sql files in database/migrations.
  */
 final readonly class RunMigrations
 {
@@ -20,9 +20,7 @@ final readonly class RunMigrations
 
 	public function __construct(private App $app, private Db $db) {}
 
-	/**
-	 * @throws \RuntimeException When a migration fails. It's rolled back, and the ones before it stay recorded.
-	 */
+	/** @throws \RuntimeException When a migration fails. It's rolled back. */
 	public function __invoke(Console $console): int
 	{
 		$migrations = new Migrations($this->db, $this->app->path(self::DIR));

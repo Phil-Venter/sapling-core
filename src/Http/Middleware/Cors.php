@@ -4,10 +4,9 @@ namespace Sapling\Http\Middleware;
 
 use Sapling\Http\Request;
 use Sapling\Http\Response;
-use Sapling\Value;
 
 /**
- * Lets the sites you list call the app from a browser. It answers preflights and adds the CORS headers.
+ * Lets the sites you list call the app from a browser.
  */
 final readonly class Cors
 {
@@ -44,12 +43,7 @@ final readonly class Cors
 		$origin = $request->header('origin')->string();
 		$allowed = $this->allowedOrigin($origin);
 		$response = $this->preflight($request, $origin, $allowed) ?? $next($request);
-
-		foreach ($this->corsHeaders($allowed, $response->header('Vary')) as $name => $value) {
-			$response = $response->withHeader($name, $value);
-		}
-
-		return $response;
+		return $this->withCors($response, $allowed);
 	}
 
 	private function preflight(Request $request, string $origin, ?string $allowed): ?Response
@@ -91,25 +85,23 @@ final readonly class Cors
 		return null;
 	}
 
-	/** @return array<string, string> */
-	private function corsHeaders(?string $allowed, Value $vary): array
+	private function withCors(Response $response, ?string $allowed): Response
 	{
-		$headers = [];
 		if (!$this->anyOrigin) {
-			$existing = $vary->rawArray([$vary->raw]);
-			$values = new Value($existing)->map(fn(Value $item) => $item->string(null));
-			$headers['Vary'] = implode(', ', [...$values, 'Origin']);
+			/** @var string|list<string> $vary */
+			$vary = $response->header('Vary')->raw ?? [];
+			$response = $response->withHeader('Vary', implode(', ', [...((array) $vary), 'Origin']));
 		}
 
 		if ($allowed === null) {
-			return $headers;
+			return $response;
 		}
 
-		$headers['Access-Control-Allow-Origin'] = $allowed;
+		$response = $response->withHeader('Access-Control-Allow-Origin', $allowed);
 		if ($this->allowCredentials) {
-			$headers['Access-Control-Allow-Credentials'] = 'true';
+			$response = $response->withHeader('Access-Control-Allow-Credentials', 'true');
 		}
 
-		return $headers;
+		return $response;
 	}
 }

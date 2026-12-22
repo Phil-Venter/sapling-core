@@ -3,7 +3,7 @@
 namespace Sapling\Http;
 
 /**
- * Matches a method and path to a route. Among the routes for a method, a fixed segment wins over a :param at the same level, so /notes/new matches before /notes/:id.
+ * Matches a method and path to a route. A fixed segment wins over a :param, so /notes/new beats /notes/:id.
  */
 final class Router
 {
@@ -12,7 +12,7 @@ final class Router
 	private const string PARAM = '1';
 
 	/**
-	 * Routes by the shape of their path, with fixed segments decoded and each :param as null. A key starts with FIXED or PARAM for each segment, and FIXED sorts before PARAM, so ksort() tries fixed segments first.
+	 * /notes/:id has the key '01 notes/'. 0 is a fixed segment and 1 a :param, so ksort() puts fixed ones first.
 	 *
 	 * @var array<string, array{
 	 *     segments: list<string|null>,
@@ -27,7 +27,7 @@ final class Router
 	private array $routes = [];
 
 	/**
-	 * Throws a LogicException when the method and path are already taken, the method isn't one word, or a :param name is used twice or isn't a plain name.
+	 * Throws a LogicException for a duplicate route, a bad method, or a bad or repeated :param name.
 	 *
 	 * @param class-string|object $action
 	 * @param list<class-string|object> $middleware
@@ -89,12 +89,12 @@ final class Router
 
 	/**
 	 * @return array{action: class-string|object, middleware: list<class-string|object>, params: array<string, string>}
-	 * @throws HttpException 404 for an unknown path, or 405 with an Allow header for the wrong method.
+	 * @throws HttpException 404 for an unknown path, or 405 for the wrong method.
 	 */
 	public function match(string $method, string $path): array
 	{
 		$allowed = [];
-		$segments = explode('/', trim($path, '/'));
+		$segments = array_map(rawurldecode(...), explode('/', trim($path, '/')));
 		foreach ($this->routes as $group) {
 			$values = $this->values($group['segments'], $segments);
 			if ($values === null) {
@@ -151,30 +151,22 @@ final class Router
 	 */
 	private function values(array $shape, array $segments): ?array
 	{
+		if (count($shape) !== count($segments)) {
+			return null;
+		}
+
 		$values = [];
-		foreach ($shape as $expected) {
-			$segment = array_shift($segments);
-			if ($segment === null) {
-				return null;
-			}
-
-			$value = rawurldecode($segment);
-			if ($expected === null) {
-				if ($value === '' || str_contains($value, '/')) {
-					return null;
-				}
-
-				$values[] = $value;
+		foreach ($segments as $segment) {
+			$expected = array_shift($shape);
+			if ($segment === $expected) {
 				continue;
 			}
 
-			if ($expected !== $value) {
+			if ($expected !== null || $segment === '' || str_contains($segment, '/')) {
 				return null;
 			}
-		}
 
-		if ($segments !== []) {
-			return null;
+			$values[] = $segment;
 		}
 
 		return $values;

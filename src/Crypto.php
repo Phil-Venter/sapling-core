@@ -37,7 +37,7 @@ final readonly class Crypto
 	}
 
 	/**
-	 * The secret, or null when the stored value was changed, the context differs or the key is wrong.
+	 * The secret, or null for a changed value, another context or the wrong key.
 	 */
 	public function decrypt(string $stored, string $context): ?string
 	{

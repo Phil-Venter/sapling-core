@@ -7,14 +7,14 @@ use Sapling\Http\Request;
 use Sapling\Http\Response;
 
 /**
- * Turns away a POST, PUT, PATCH or DELETE that a browser sent from another site. Browsers say where a request comes from in Sec-Fetch-Site, or in Origin when they're older.
+ * Refuses writes a browser sends from another site, going by Sec-Fetch-Site, or Origin in older browsers.
  */
 final readonly class Csrf
 {
 	private const array WRITES = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
 	/**
-	 * Sites that can send writes anyway, such as https://app.example for a front end on another domain.
+	 * Other sites that can send writes, such as https://app.example.
 	 *
 	 * @param list<string> $trustedOrigins
 	 */
@@ -22,7 +22,7 @@ final readonly class Csrf
 
 	/**
 	 * @param \Closure(Request): Response $next
-	 * @throws HttpException 403 for a write a browser sent from another site.
+	 * @throws HttpException 403 for a write from another site.
 	 */
 	public function __invoke(Request $request, \Closure $next): Response
 	{

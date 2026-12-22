@@ -11,7 +11,7 @@ final class CommandList
 	private array $commands = [];
 
 	/**
-	 * $options names the options and flags the command takes. Throws a LogicException when the name is taken.
+	 * $options lists the options and flags the command takes. Throws a LogicException for a duplicate name.
 	 *
 	 * @param class-string|object $action
 	 * @param list<string> $options

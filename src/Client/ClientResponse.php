@@ -6,7 +6,7 @@ use Sapling\Data;
 use Sapling\Value;
 
 /**
- * A reply from another service, as HttpClient returns it.
+ * A reply from another service.
  */
 final readonly class ClientResponse
 {
@@ -24,7 +24,7 @@ final readonly class ClientResponse
 	}
 
 	/**
-	 * The name is case-insensitive. A header sent more than once is a list, read with rawArray().
+	 * The name is case-insensitive. Read a header sent more than once with rawArray().
 	 */
 	public function header(string $name): Value
 	{

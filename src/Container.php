@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Sapling;
 
 /**
- * Holds shared objects, and builds classes from the types of their constructor parameters.
+ * Builds each class once, from the types of its constructor parameters.
  */
 final class Container
 {
@@ -16,7 +16,7 @@ final class Container
 	private array $factories = [];
 
 	/**
-	 * The classes being built, outermost first, to catch two that need each other.
+	 * The classes being built, to catch two that need each other.
 	 *
 	 * @var array<string, true>
 	 */
@@ -35,7 +35,7 @@ final class Container
 	}
 
 	/**
-	 * Registers an object, or a closure that builds it the first time it's asked for. Throws a LogicException once get() has handed the class out.
+	 * Registers an object, or a closure that builds it on first use. Throws a LogicException after the first get().
 	 */
 	public function set(string $id, object $value): void
 	{

@@ -5,7 +5,7 @@ namespace Sapling\Http;
 use Sapling\Value;
 
 /**
- * PHP's session, with flash values. It starts the first time it's used.
+ * PHP's session, with flash values. It starts on first use.
  */
 final class Session
 {
@@ -19,7 +19,7 @@ final class Session
 	private array $flash = [];
 
 	/**
-	 * $lifetime is the seconds the cookie and an idle session last, and 0 leaves both to php.ini.
+	 * The seconds an idle session and its cookie last. 0 leaves both to php.ini.
 	 */
 	public function __construct(private readonly int $lifetime = 0) {}
 
@@ -94,7 +94,7 @@ final class Session
 		}
 
 		$https = !in_array($_SERVER['HTTPS'] ?? '', ['', 'off'], true);
-		// Each proxy in a chain can add its own, as in https,http, and the first is the visitor's.
+		// A chain of proxies sends a list, as in https,http, with the visitor's first.
 		$forwarded = explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0];
 		$proxiedHttps = strtolower(trim($forwarded)) === 'https';
 
@@ -124,7 +124,7 @@ final class Session
 
 	private function renew(): void
 	{
-		// PHP ends an idle session only when its garbage collector runs, and until then reads one of any age.
+		// PHP keeps reading an idle session until its garbage collector runs.
 		$seen = new Value($_SESSION)->get(self::SEEN)->int(time());
 		if ($seen < (time() - $this->lifetime)) {
 			$_SESSION = [];

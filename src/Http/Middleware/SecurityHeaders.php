@@ -6,7 +6,7 @@ use Sapling\Http\Request;
 use Sapling\Http\Response;
 
 /**
- * Sets the browser security headers and a content policy, unless the response already has them. It allows inline styles but not inline scripts.
+ * Sets the security headers a response doesn't already have. Inline styles work, but inline scripts don't.
  */
 final readonly class SecurityHeaders
 {
@@ -21,7 +21,7 @@ final readonly class SecurityHeaders
 	];
 
 	/**
-	 * The content_policy setting. Each directive replaces the default of the same name, such as style-src.
+	 * The content_policy setting. Each directive replaces the default of the same name.
 	 *
 	 * @param array<string, string> $policy
 	 */

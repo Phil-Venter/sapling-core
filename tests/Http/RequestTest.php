@@ -3,48 +3,15 @@
 use Sapling\Http\HttpException;
 use Sapling\Http\Request;
 
-beforeEach(function () {
-	$this->globals = [$_SERVER, $_GET, $_POST, $_COOKIE, $_FILES];
-});
-
-afterEach(function () {
-	[$_SERVER, $_GET, $_POST, $_COOKIE, $_FILES] = $this->globals;
-});
-
-test('fromGlobals() reads the request from PHP\'s globals', function () {
-	$_SERVER['REQUEST_METHOD'] = 'GET';
-	$_SERVER['REQUEST_URI'] = '//notes//7/?page=2';
-	$_SERVER['HTTP_X_REQUEST_ID'] = 'abc';
-	$_SERVER['CONTENT_TYPE'] = 'text/plain';
-	$_SERVER['CONTENT_LENGTH'] = '0';
-	$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
-	$_GET = ['page' => '2'];
-	$_COOKIE = ['theme' => 'dark'];
-	$_FILES = ['upload' => ['name' => 'a.txt']];
-
-	$request = Request::fromGlobals();
-
-	expect($request->method)->toBe('GET');
-	expect($request->path)->toBe('/notes/7');
-	expect($request->query('page')->int())->toBe(2);
-	expect($request->header('X-Request-Id')->string())->toBe('abc');
-	expect($request->header('content-type')->string())->toBe('text/plain');
-	expect($request->header('content-length')->string())->toBe('0');
-	expect($request->cookie('theme')->string())->toBe('dark');
-	expect($request->files)->toBe(['upload' => ['name' => 'a.txt']]);
-	expect($request->body)->toBe('');
-	expect($request->ip)->toBe('203.0.113.7');
-});
-
 test('the ip comes from X-Forwarded-For only behind a trusted proxy', function (array $trusted, string $expected) {
-	$_SERVER['REMOTE_ADDR'] = '10.0.0.2';
-	$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.7, 203.0.113.9, 10.0.0.1';
+	$query = http_build_query(['trusted' => $trusted]);
+	$headers = ['X-Forwarded-For' => '198.51.100.7, 203.0.113.9, 10.0.0.1'];
 
-	expect(Request::fromGlobals($trusted)->ip)->toBe($expected);
+	expect(httpRequest('GET', "/request.php?{$query}", $headers)['body'])->toBe("GET from {$expected}");
 })->with([
-	'no trusted proxies' => [[], '10.0.0.2'],
-	'an untrusted proxy' => [['10.0.0.9'], '10.0.0.2'],
-	'trusted proxies, closest first' => [['10.0.0.2', '10.0.0.1'], '203.0.113.9'],
+	'no trusted proxies' => [[], '127.0.0.1'],
+	'an untrusted proxy' => [['10.0.0.9'], '127.0.0.1'],
+	'trusted proxies, closest first' => [['127.0.0.1', '10.0.0.1'], '203.0.113.9'],
 	'any proxy, trusting only the one that connected' => [['*'], '10.0.0.1'],
 	'any proxy, and the listed ones' => [['*', '10.0.0.1'], '203.0.113.9'],
 ]);
@@ -66,34 +33,28 @@ test('the readers take a path of keys, as Value::get() does', function () {
 	expect($request->query()->rawArray())->toBe(['filter' => ['status' => 'open']]);
 });
 
-test('POST _method can switch only to PUT, PATCH or DELETE', function (
-	string $method,
-	string|array $override,
-	string $expected,
-) {
-	$_SERVER['REQUEST_METHOD'] = $method;
-	$_SERVER['REQUEST_URI'] = '/notes/7';
-	$_POST = ['_method' => $override, 'body' => 'kept'];
+test('POST _method can switch only to PUT, PATCH or DELETE', function (string $body, string $expected) {
+	$headers = ['Content-Type' => 'application/x-www-form-urlencoded'];
 
-	$request = Request::fromGlobals();
-
-	expect($request->method)->toBe($expected);
-	expect($request->data('body')->string())->toBe('kept');
+	expect(httpRequest('POST', '/request.php', $headers, $body)['body'])->toBe("{$expected} from 127.0.0.1");
 })->with([
-	['POST', 'delete', 'DELETE'],
-	['POST', 'PUT', 'PUT'],
-	['POST', 'patch', 'PATCH'],
-	['POST', 'GET', 'POST'],
-	['POST', 'OPTIONS', 'POST'],
-	['GET', 'DELETE', 'GET'],
-	'an array, ignored without a warning' => ['POST', ['DELETE'], 'POST'],
+	['_method=delete', 'DELETE'],
+	['_method=PUT', 'PUT'],
+	['_method=patch', 'PATCH'],
+	['_method=GET', 'POST'],
+	['_method=OPTIONS', 'POST'],
+	'an array' => ['_method[]=DELETE', 'POST'],
 ]);
+
+test('a link with _method in its query string stays a GET', function () {
+	expect(httpRequest('GET', '/request.php?_method=DELETE')['body'])->toBe('GET from 127.0.0.1');
+});
 
 test('a JSON request through php -S reaches the action intact', function () {
 	$body = '{"name":"Ann"}';
 	$response = httpRequest(
 		'PUT',
-		'/echo/7/?q=search',
+		'//echo//7/?q=search',
 		[
 			'Content-Type' => 'application/json; charset=utf-8',
 			'X-Test' => 'header value',
@@ -112,6 +73,8 @@ test('a JSON request through php -S reaches the action intact', function () {
 		'cookie' => 'cookie value',
 		'body' => $body,
 		'ip' => '127.0.0.1',
+		'content_type' => 'application/json; charset=utf-8',
+		'content_length' => '14',
 	]);
 });
 

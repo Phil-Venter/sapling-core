@@ -8,7 +8,7 @@ use Sapling\Db;
 use Sapling\Migrations;
 
 /**
- * Lists every migration file, and when it ran or that it's pending.
+ * Lists every migration, and when it ran.
  */
 final readonly class ListMigrations
 {

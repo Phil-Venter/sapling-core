@@ -1,6 +1,7 @@
 <?php
 
 use Sapling\Http\Response;
+use Sapling\Tests\Fixtures\Filter;
 
 test('withHeader() returns a copy', function () {
 	$original = Response::text('hi');
@@ -15,6 +16,20 @@ test('withHeader() replaces a header whatever the case of its name', function ()
 	$response = Response::text('hi')->withHeader('content-type', 'text/csv');
 
 	expect($response->headers)->toBe(['content-type' => 'text/csv']);
+});
+
+test('headers are kept as text', function () {
+	$link = new class implements Stringable {
+		public function __toString(): string
+		{
+			return '</books>';
+		}
+	};
+
+	$response = new Response('', 200, ['Retry-After' => 600, 'Link' => $link]);
+	$changed = $response->withHeader('X-Filter', ['all', Filter::Open]);
+
+	expect($changed->headers)->toBe(['Retry-After' => '600', 'Link' => '</books>', 'X-Filter' => ['all', 'open']]);
 });
 
 test('a header with a line break or NUL in it is refused', function (Closure $build) {
@@ -53,13 +68,6 @@ test('a Location header keeps the status it came with', function () {
 
 	expect($response['status'])->toBe(202);
 	expect(headerValues($response, 'Location'))->toBe(['/jobs/1']);
-});
-
-test('a header can be an int or a backed enum', function () {
-	$response = httpRequest('POST', '/jobs');
-
-	expect(headerValues($response, 'Retry-After'))->toBe(['5']);
-	expect(headerValues($response, 'X-Priority'))->toBe(['1']);
 });
 
 test('several Set-Cookie values each get their own line', function () {

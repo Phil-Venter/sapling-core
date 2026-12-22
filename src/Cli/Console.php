@@ -25,7 +25,9 @@ final readonly class Console
 	public array $flags;
 
 	/**
-	 * --name=value is an option and --name is a flag, with one dash or two. The first other word is the command and the rest are arguments, as are a lone -, a number such as -5 and every word after --.
+	 * --name=value is an option, and --name or -n a flag. The first other word is the command, the rest arguments.
+	 *
+	 * A lone -, a number such as -5 and every word after -- are arguments.
 	 *
 	 * @param list<string> $argv
 	 */
@@ -116,7 +118,7 @@ final readonly class Console
 	}
 
 	/**
-	 * Prints rows as columns, lined up and two spaces apart. A backed enum prints its value. An empty row prints a blank line.
+	 * Prints rows as lined-up columns. An empty row prints a blank line.
 	 *
 	 * @param list<list<string|int|float|\Stringable|\BackedEnum|null>> $rows
 	 */

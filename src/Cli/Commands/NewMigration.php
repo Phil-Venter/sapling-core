@@ -20,7 +20,7 @@ final readonly class NewMigration
 	/**
 	 * add notes and "add notes" both give add_notes.
 	 *
-	 * @throws UsageException When the name has nothing usable in it.
+	 * @throws UsageException When the name has no letters or digits.
 	 */
 	public function __invoke(Console $console): int
 	{

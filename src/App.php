@@ -25,7 +25,7 @@ use Sapling\Http\Router;
 use Sapling\Http\Session;
 
 /**
- * Holds the container, routes, commands and middleware, and answers requests or runs commands.
+ * Answers requests and runs commands.
  */
 final class App
 {
@@ -47,7 +47,7 @@ final class App
 	private array $trustedProxies = [];
 
 	/**
-	 * A bare app with only the commands:list and routes:list commands, for tests and one-file apps. Use boot() to build an app from its config.
+	 * A bare app, for tests and one-file apps. Use boot() to build one from its config.
 	 */
 	public function __construct(string $basePath, public readonly bool $debug = false)
 	{
@@ -65,11 +65,11 @@ final class App
 		$this->commands->add(ListCommands::NAME, ListCommands::class, ListCommands::DESCRIPTION);
 		$this->commands->add(ListRoutes::NAME, ListRoutes::class, ListRoutes::DESCRIPTION);
 
-		$this->onError(fn(HttpException $e) => Response::text($e->getMessage(), $e->status));
+		$this->onError(fn($e) => Response::text($e->getMessage(), $e->status));
 	}
 
 	/**
-	 * Builds the app from its config: debug mode, the timezone, trusted proxies, Session, Crypto, SecurityHeaders, Cors, Csrf and the migrations commands.
+	 * Builds the app from its config, and adds the migrations commands.
 	 *
 	 * @throws \DateInvalidTimeZoneException When the timezone setting isn't a timezone name.
 	 */
@@ -79,7 +79,7 @@ final class App
 		$timezone = $config->get('timezone', null);
 
 		if ($timezone !== null) {
-			// DateTimeZone also takes an offset or an abbreviation, which date_default_timezone_set() refuses with only a notice.
+			// date_default_timezone_set() refuses a bad name, or an offset such as +02:00, with only a notice.
 			if (!in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
 				throw new \DateInvalidTimeZoneException("Unknown timezone: {$timezone}");
 			}
@@ -116,7 +116,7 @@ final class App
 	}
 
 	/**
-	 * Registers each class with a #[Route] or #[Command] in the folder and its subfolders, as in scan(__DIR__ . '/app', 'App').
+	 * Registers every #[Route] and #[Command] class under a folder, as in scan(__DIR__ . '/app', 'App').
 	 *
 	 * @throws \UnexpectedValueException When the folder doesn't exist.
 	 */
@@ -170,23 +170,19 @@ final class App
 	}
 
 	/**
-	 * Runs around every request, in the order added. A prefix limits it to that path and the paths below it, compared decoded as routes are.
+	 * Runs around every request, in the order added. A prefix limits it to that path and those below it.
 	 *
 	 * @param class-string|object $middleware
 	 */
 	public function middleware(string|object $middleware, string $prefix = ''): void
 	{
-		$tidy = (string) preg_replace('#/+#', '/', $prefix);
-		$prefix = rawurldecode(trim($tidy, '/'));
-		if ($prefix !== '') {
-			$prefix = "/{$prefix}";
-		}
-
+		$tidy = (string) preg_replace('#/+#', '/', "/{$prefix}");
+		$prefix = rawurldecode(rtrim($tidy, '/'));
 		$this->middleware[] = ['middleware' => $middleware, 'prefix' => $prefix];
 	}
 
 	/**
-	 * Sets the handler that turns an HttpException into a response, given the exception and the request. The default answers in plain text. Outside debug mode, a crash reaches it as a 500 whose previous exception is the crash.
+	 * $handler answers errors, given the HttpException and the request. Outside debug mode, a crash arrives as a 500.
 	 *
 	 * @param class-string|object $handler
 	 */
@@ -215,6 +211,7 @@ final class App
 	public function handle(Request $request): Response
 	{
 		$middleware = [];
+		// Decoded as routes are, or /%61dmin would skip the middleware on /admin.
 		$path = rawurldecode($request->path);
 
 		foreach ($this->middleware as $registered) {
@@ -234,7 +231,7 @@ final class App
 	}
 
 	/**
-	 * An unknown command prints the list of commands and returns 1. An option or flag the command doesn't list also returns 1, and --help prints the command's description instead of running it.
+	 * Returns the exit code, which is 1 for an unknown command or option. --help only prints the description.
 	 */
 	public function runCommand(Console $console): int
 	{

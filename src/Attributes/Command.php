@@ -9,7 +9,7 @@ namespace Sapling\Attributes;
 final readonly class Command
 {
 	/**
-	 * $options names the options and flags the command takes. Any other stops it before it runs.
+	 * $options lists the options and flags the command takes. Any other is refused.
 	 *
 	 * @param list<string> $options
 	 */

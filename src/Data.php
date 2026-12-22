@@ -8,7 +8,7 @@ namespace Sapling;
 final class Data
 {
 	/**
-	 * JSON, with slashes and Unicode left as they are. Bytes that aren't UTF-8 become U+FFFD.
+	 * Slashes and Unicode stay as they are. Bytes that aren't UTF-8 become U+FFFD.
 	 *
 	 * @throws \JsonException When the data can't be encoded.
 	 */
@@ -43,7 +43,7 @@ final class Data
 	}
 
 	/**
-	 * The fields with each backed enum as its value, and each Stringable and float as a string, at any depth. toForm() and a multipart body send them this way.
+	 * Turns enums, Stringables and floats into what a form or multipart body sends, at any depth.
 	 *
 	 * @template K of array-key
 	 * @param array<K, mixed> $data
@@ -52,11 +52,11 @@ final class Data
 	public static function toFields(array $data): array
 	{
 		return array_map(
-			fn(mixed $value) => match (true) {
+			fn($value) => match (true) {
 				is_array($value) => self::toFields($value),
 				$value instanceof \BackedEnum => $value->value,
 				$value instanceof \Stringable => (string) $value,
-				// PHP's own cast rounds to the 14 digits of php.ini's precision.
+				// PHP's own cast rounds to 14 digits.
 				is_float($value) => sprintf('%.*H', -1, $value),
 				default => $value,
 			},
@@ -65,7 +65,7 @@ final class Data
 	}
 
 	/**
-	 * Decodes a body by its Content-Type, as JSON or a form. An empty body gives null, and any other type gives the body as it is.
+	 * Decodes JSON or a form, by Content-Type. An empty body gives null, and any other type stays a string.
 	 *
 	 * @throws \JsonException When a JSON body is invalid.
 	 */

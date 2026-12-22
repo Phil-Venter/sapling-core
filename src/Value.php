@@ -3,7 +3,7 @@
 namespace Sapling;
 
 /**
- * A value from outside the app, such as a form field, query parameter, cookie or command-line option, read as the type you need. A value that's missing, or can't be read as that type, gives the default, and a null default tells it apart from a real value.
+ * A value from outside the app, read as the type you need. When it's missing or doesn't fit, you get the default.
  */
 final readonly class Value
 {
@@ -34,7 +34,7 @@ final readonly class Value
 	 */
 	public function int(?int $default = 0): ?int
 	{
-		// A whole float from 1e14 up casts to a string such as 1.0E+14, which filter_var() refuses.
+		// From 1e14 up, a float casts to text such as 1.0E+14, which filter_var() refuses.
 		if (is_float($this->raw) && $this->raw === floor($this->raw) && abs($this->raw) < PHP_INT_MAX) {
 			return (int) $this->raw;
 		}
@@ -73,7 +73,7 @@ final readonly class Value
 	}
 
 	/**
-	 * The default picks the enum. enum(Sort::Newest) reads 'oldest' as Sort::Oldest and anything else as Sort::Newest. An int-backed enum reads the value as int() does.
+	 * The default picks the enum, so enum(Sort::Newest) reads 'oldest' as Sort::Oldest and the rest as Sort::Newest.
 	 *
 	 * @template T of \BackedEnum
 	 * @param T $default
@@ -98,11 +98,11 @@ final readonly class Value
 	 */
 	public function items(): array
 	{
-		return array_map(fn(mixed $item) => new self($item), $this->rawArray());
+		return array_map(fn($item) => new self($item), $this->rawArray());
 	}
 
 	/**
-	 * Each item of an array as the closure reads it, leaving out null, as from int(null) for an item that isn't a whole number. Anything that isn't an array gives [].
+	 * Each item as the closure reads it, without the nulls, as in map(fn(Value $id) => $id->int(null)).
 	 *
 	 * @template T
 	 * @param \Closure(self): (T|null) $fn
@@ -111,7 +111,7 @@ final readonly class Value
 	public function map(\Closure $fn): array
 	{
 		$read = array_map($fn, $this->items());
-		return array_values(array_filter($read, fn(mixed $item) => $item !== null));
+		return array_values(array_filter($read, fn($item) => $item !== null));
 	}
 
 	/**

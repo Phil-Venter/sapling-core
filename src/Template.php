@@ -22,7 +22,7 @@ final class Template
 	public function __construct(private readonly string $dir, private readonly string $suffix = 'tmpl.php') {}
 
 	/**
-	 * Inside a template, it returns a partial to print, as in <?= $this->render('_nav') ?>.
+	 * In a template, <?= $this->render('_nav') ?> prints a partial.
 	 *
 	 * @param array<string, mixed> $data
 	 * @throws \RuntimeException When the template file is missing.
@@ -34,7 +34,7 @@ final class Template
 	}
 
 	/**
-	 * Starts a component, as in component('_card', ['title' => 'Notes']). What's printed until end() is its default slot.
+	 * Starts a component. What's printed until end() is its default slot.
 	 *
 	 * @param array<string, mixed> $data
 	 */
@@ -45,11 +45,15 @@ final class Template
 	}
 
 	/**
-	 * Sets a named slot of the component it's in, as in slot('title', 'Notes'), or starts one that end() closes, as in slot('footer').
+	 * slot('title', 'Notes') sets a named slot. slot('footer') starts one, and end() closes it.
 	 */
 	public function slot(string $name, mixed $content = null): void
 	{
-		$component = $this->openComponent();
+		$component = array_find_key(array_reverse($this->open, true), fn($open) => $open['kind'] === 'component');
+		if ($component === null) {
+			throw new \LogicException('slot() outside a component()');
+		}
+
 		if (func_num_args() === 1) {
 			$this->open[] = ['kind' => 'slot', 'name' => $name, 'data' => [], 'slots' => []];
 			ob_start();
@@ -73,13 +77,12 @@ final class Template
 		}
 
 		$content = (string) ob_get_clean();
-		// A capture of only whitespace leaves the slot unset, so yield()'s default applies.
+		// A slot with only whitespace stays unset, so yield()'s default applies.
 		$blank = trim($content) === '';
 
 		if ($open['kind'] === 'slot') {
 			if (!$blank) {
-				$component = $this->openComponent();
-				$this->open[$component]['slots'][$open['name']] = $content;
+				$this->slot($open['name'], $content);
 			}
 
 			return;
@@ -94,7 +97,7 @@ final class Template
 	}
 
 	/**
-	 * A slot of the component being rendered, or $default when it wasn't set or captured only whitespace. yield() is the default slot, and yield('title') a named one.
+	 * yield() gives the default slot, and yield('title') a named one. An unset slot gives $default.
 	 */
 	public function yield(string $name = '', mixed $default = null): mixed
 	{
@@ -156,16 +159,5 @@ final class Template
 
 		extract($__data, EXTR_SKIP);
 		require $__file;
-	}
-
-	private function openComponent(): int
-	{
-		foreach (array_reverse($this->open, true) as $index => $open) {
-			if ($open['kind'] === 'component') {
-				return $index;
-			}
-		}
-
-		throw new \LogicException('slot() outside a component()');
 	}
 }

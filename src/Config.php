@@ -69,7 +69,7 @@ final readonly class Config
 			return $quoted[2] ?? '';
 		}
 
-		// The value keeps its leading space until here, so KEY= # note is a comment while KEY=#secret is a value.
+		// Not trimmed before this, since KEY= # note is a comment but KEY=#secret is a value.
 		return trim((string) preg_replace('/\s#.*$/', '', $value));
 	}
 

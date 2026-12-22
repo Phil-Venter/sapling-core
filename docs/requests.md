@@ -261,7 +261,7 @@ $location = $response->header('location')->string();
 
 | Method | What it returns |
 | --- | --- |
-| `Request::fromGlobals($trustedProxies = [])` | The current request, read from PHP's globals. `App::run()` calls it |
+| `Request::fromGlobals($trustedProxies = [])` | The current request, read from PHP's globals under a web server. `App::run()` calls it |
 | `param(...$keys)` | A `:name` parameter from the route path, as a `Value` |
 | `query(...$keys)` | A query string value, as a `Value` |
 | `cookie(...$keys)` | A cookie, as a `Value` |
@@ -287,5 +287,5 @@ $location = $response->header('location')->string();
 | `withHeader($name, $value)` | Returns a copy with the header set, replacing one of the same name. Throws `InvalidArgumentException` for a line break or NUL in it |
 | `data(...$keys)` | Returns a field from the body decoded by its `Content-Type`, as a `Value`. More keys read deeper, and no key gives the whole body |
 | `send()` | Sends the response. `App::run()` calls it |
-| `$response->status`, `headers`, `body`, `file` | Read-only. `headers` keeps each name as it was set, and `file` holds a download's path |
+| `$response->status`, `headers`, `body`, `file` | Read-only. `headers` keeps each name as it was set, with its value as text, and `file` holds a download's path |
 | `new Response($body, $status = 200, $headers = [])` | Builds any other response. Throws `InvalidArgumentException` for a status outside 100-599, or a header with a line break or NUL in it |

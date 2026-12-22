@@ -3,7 +3,7 @@
 namespace Sapling;
 
 /**
- * The .sql files in a folder, run on a database in name order, each in a transaction, and recorded in its migrations table.
+ * Runs a folder of .sql files on a database, in name order, and records each in its migrations table.
  */
 final readonly class Migrations
 {
@@ -17,10 +17,10 @@ final readonly class Migrations
 	public function __construct(private Db $db, private string $dir) {}
 
 	/**
-	 * Runs the files that haven't run yet and returns their names. An empty file is skipped and not recorded.
+	 * Runs the pending files, each in a transaction, and returns their names. An empty file stays pending.
 	 *
 	 * @return list<string>
-	 * @throws \RuntimeException When a file fails, naming it. It's rolled back, and the files before it stay recorded.
+	 * @throws \RuntimeException When a file fails. It's rolled back, and the files before it stay recorded.
 	 */
 	public function run(): array
 	{
@@ -66,17 +66,13 @@ final readonly class Migrations
 	public function all(): array
 	{
 		$this->db->run(self::CREATE_TABLE);
-		// glob() reads [1] in the folder's path as a pattern that matches 1.
+		// glob() reads a [ in the folder's path as a pattern.
 		$dir = str_replace('[', '[[]', $this->dir);
 		$files = glob("{$dir}/*.sql");
 		$rows = $this->db->all('SELECT name, ran_at FROM migrations');
 		/** @var array<string, string> $ran */
 		$ran = array_column($rows, 'ran_at', 'name');
 		$all = [];
-
-		if ($files === false) {
-			$files = [];
-		}
 
 		foreach ($files as $file) {
 			$name = basename($file);

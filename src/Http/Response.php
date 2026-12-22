@@ -6,28 +6,31 @@ use Sapling\Data;
 use Sapling\Value;
 
 /**
- * An HTTP response, with its status, headers and a body or a file.
+ * An HTTP response.
  */
 final class Response
 {
 	public private(set) ?string $file = null;
 
+	/** @var array<string, string|list<string>> */
+	public private(set) array $headers = [];
+
 	/**
-	 * Use html(), text(), json(), redirect() or file() for the common cases. A backed enum header is sent as its value. A status outside 100-599, or a header with a line break or NUL in it, throws an InvalidArgumentException.
+	 * Use html(), text(), json(), redirect() or file() for the common cases.
 	 *
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum>> $headers
 	 */
 	public function __construct(
 		public private(set) string $body = '',
-		public private(set) int    $status = 200,
-		public private(set) array  $headers = [],
+		public private(set) int $status = 200,
+		array $headers = [],
 	) {
 		if ($status < 100 || $status > 599) {
 			throw new \InvalidArgumentException("{$status} isn't a status");
 		}
 
 		foreach ($headers as $name => $value) {
-			$this->checkHeader($name, $value);
+			$this->headers[$name] = $this->headerText($name, $value);
 		}
 	}
 
@@ -78,7 +81,7 @@ final class Response
 	}
 
 	/**
-	 * The name is case-insensitive. One set to a list, such as several Set-Cookie values, is read with rawArray().
+	 * The name is case-insensitive. Read a list, such as several Set-Cookie values, with rawArray().
 	 */
 	public function header(string $name): Value
 	{
@@ -87,21 +90,20 @@ final class Response
 	}
 
 	/**
-	 * A copy with the header set, replacing any of the same name, ignoring case. A line break or NUL in it throws an InvalidArgumentException.
+	 * A copy with the header set, replacing one of the same name in any case.
 	 *
 	 * @param string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum> $value
 	 */
 	#[\NoDiscard('the original response is unchanged')]
 	public function withHeader(string $name, string|int|float|\Stringable|\BackedEnum|array $value): self
 	{
-		$this->checkHeader($name, $value);
 		$copy = clone $this;
 		$copy->headers = array_filter(
 			$copy->headers,
-			fn(string $existing) => strcasecmp($existing, $name) !== 0,
+			fn($existing) => strcasecmp($existing, $name) !== 0,
 			ARRAY_FILTER_USE_KEY,
 		);
-		$copy->headers[$name] = $value;
+		$copy->headers[$name] = $this->headerText($name, $value);
 		return $copy;
 	}
 
@@ -117,21 +119,13 @@ final class Response
 	}
 
 	/**
-	 * For a HEAD request, PHP drops the body itself. A file ends every output buffer first, since readfile() would copy all of it into one, which is fatal past memory_limit.
+	 * PHP leaves out the body for a HEAD request.
 	 */
 	public function send(): void
 	{
 		foreach ($this->headers as $name => $values) {
 			$replace = strcasecmp($name, 'Set-Cookie') !== 0;
-			if (!is_array($values)) {
-				$values = [$values];
-			}
-
-			foreach ($values as $value) {
-				if ($value instanceof \BackedEnum) {
-					$value = $value->value;
-				}
-
+			foreach ((array) $values as $value) {
 				header("{$name}: {$value}", $replace);
 				$replace = false;
 			}
@@ -143,6 +137,7 @@ final class Response
 		}
 
 		if ($this->file !== null) {
+			// readfile() would copy the whole file into an open buffer, which is fatal past memory_limit.
 			for ($level = ob_get_level(); $level > 0; $level--) {
 				ob_end_flush();
 			}
@@ -154,22 +149,25 @@ final class Response
 		echo $this->body;
 	}
 
-	/** @param string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum> $values */
-	private function checkHeader(string $name, string|int|float|\Stringable|\BackedEnum|array $values): void
+	/**
+	 * @param string|int|float|\Stringable|\BackedEnum|list<string|int|float|\Stringable|\BackedEnum> $value
+	 * @return ($value is array ? list<string> : string)
+	 */
+	private function headerText(string $name, string|int|float|\Stringable|\BackedEnum|array $value): string|array
 	{
-		if (!is_array($values)) {
-			$values = [$values];
+		if (is_array($value)) {
+			return array_map(fn($item) => $this->headerText($name, $item), $value);
 		}
 
-		foreach ($values as $value) {
-			if ($value instanceof \BackedEnum) {
-				$value = $value->value;
-			}
-
-			// PHP leaves out a header with a line break in it, with only a warning.
-			if (preg_match('/[\r\n\0]/', "{$name}{$value}") === 1) {
-				throw new \InvalidArgumentException("Header {$name} has a line break or NUL in it");
-			}
+		if ($value instanceof \BackedEnum) {
+			$value = $value->value;
 		}
+
+		// PHP leaves out a header with a line break in it, with only a warning.
+		if (preg_match('/[\r\n\0]/', "{$name}{$value}") === 1) {
+			throw new \InvalidArgumentException("Header {$name} has a line break or NUL in it");
+		}
+
+		return "{$value}";
 	}
 }

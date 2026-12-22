@@ -18,7 +18,9 @@ final class HttpClient
 	public function __construct(private readonly int $timeout = 30) {}
 
 	/**
-	 * A string body goes as it is, so pass its Content-Type. An array goes as multipart form data, which can hold CURLFile uploads. A redirect or an error status is a normal reply, and a connection that fails or times out gives status 0, with the error as the body. A method that isn't one uppercase word, or a header with a line break or NUL in it, throws an InvalidArgumentException.
+	 * A failed request never throws. One that can't connect or times out has status 0, with the error as its body.
+	 *
+	 * A string body needs its Content-Type in $headers. An array goes as multipart, which can hold CURLFile uploads.
 	 *
 	 * @param string|array<string, mixed> $body
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
@@ -86,7 +88,7 @@ final class HttpClient
 	}
 
 	/**
-	 * Answers every request with $answer instead of curl, for tests. It gets the method, URL, body and headers, with header names in lowercase.
+	 * For tests. $answer replies instead of curl, given the method, URL, body and headers with lowercase names.
 	 *
 	 * @param \Closure(string, string, string|array<string, mixed>, array<string, string>): ClientResponse $answer
 	 */
@@ -127,7 +129,7 @@ final class HttpClient
 
 		$hasBody = $body !== '' && $body !== [];
 
-		// Some servers refuse a POST, PUT or PATCH without a Content-Length, so an empty one still sends 0.
+		// Some servers refuse these without a Content-Length, so an empty one still sends 0.
 		if ($hasBody || in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
 			curl_setopt($handle, CURLOPT_POSTFIELDS, $body);
 		}
@@ -161,7 +163,7 @@ final class HttpClient
 			$received[$name][] = trim(substr($line, $colon + 1));
 		}
 
-		$headers = array_map(fn(array $values) => count($values) === 1 ? $values[0] : $values, $received);
+		$headers = array_map(fn($values) => count($values) === 1 ? $values[0] : $values, $received);
 		$status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
 		return new ClientResponse(substr($content, $size), $status, $headers);
 	}

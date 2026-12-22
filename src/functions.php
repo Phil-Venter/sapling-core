@@ -15,7 +15,9 @@ if (!function_exists('abort')) {
 
 if (!function_exists('attrs')) {
 	/**
-	 * Escaped HTML attributes, such as attrs(['class' => ['note', 'pinned']]) for class="note pinned". A value of true gives a bare attribute, and null, false or an empty value leaves the attribute out. A name with a space, a slash or an equals sign in it throws an InvalidArgumentException.
+	 * Escaped HTML attributes. attrs(['class' => ['note', 'pinned']]) gives class="note pinned".
+	 *
+	 * true gives a bare attribute, and null, false or an empty value leaves it out.
 	 *
 	 * @param array<string, scalar|Stringable|BackedEnum|list<scalar|Stringable|BackedEnum|null>|null> $attrs
 	 */
@@ -29,8 +31,8 @@ if (!function_exists('attrs')) {
 			}
 
 			if (is_array($value)) {
-				$items = array_map(fn(mixed $item) => $item instanceof BackedEnum ? $item->value : $item, $value);
-				$value = implode(' ', array_filter($items, fn(mixed $item) => !blank($item)));
+				$items = array_map(fn($item) => $item instanceof BackedEnum ? $item->value : $item, $value);
+				$value = implode(' ', array_filter($items, fn($item) => !blank($item)));
 			}
 
 			if (blank($value) || $value === false) {
@@ -51,7 +53,9 @@ if (!function_exists('attrs')) {
 
 if (!function_exists('blank')) {
 	/**
-	 * Whether the value is empty, meaning null, a blank string or an empty array or Countable. '0', 0 and false aren't blank. A Value has to be read as a type first, as in blank($value->string()).
+	 * Whether the value is null, a blank string, or an empty array or Countable. '0', 0 and false aren't blank.
+	 *
+	 * Read a Value first, as in blank($value->string()).
 	 */
 	function blank(mixed $value): bool
 	{
@@ -80,7 +84,7 @@ if (!function_exists('dd')) {
 
 if (!function_exists('e')) {
 	/**
-	 * Escapes a value for HTML. A backed enum prints its value. A Value has to be read as a type first, as in e($value->string()).
+	 * Escapes a value for HTML. Read a Value first, as in e($value->string()).
 	 */
 	function e(mixed $value): string
 	{

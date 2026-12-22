@@ -8,7 +8,7 @@ namespace Sapling;
 final readonly class Db
 {
 	/**
-	 * Sets the connection to throw on errors, fetch rows as arrays and use real prepared statements.
+	 * Sets $pdo to throw on errors, fetch rows as arrays and use real prepared statements.
 	 *
 	 * @throws \PDOException
 	 */
@@ -20,7 +20,7 @@ final readonly class Db
 	}
 
 	/**
-	 * Opens a SQLite file with WAL, synchronous NORMAL, foreign keys, a 5 second busy timeout and a 64 MB journal size limit.
+	 * Opens a SQLite file with WAL, foreign keys and a 5 second busy timeout.
 	 *
 	 * @throws \RuntimeException When the file can't be opened.
 	 */
@@ -132,7 +132,7 @@ final readonly class Db
 				$value = $value->value;
 			}
 
-			// PHP's own cast rounds to the 14 digits of php.ini's precision.
+			// PHP's own cast rounds to 14 digits.
 			if (is_float($value)) {
 				$value = sprintf('%.*H', -1, $value);
 			}

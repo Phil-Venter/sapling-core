@@ -28,7 +28,7 @@ final class HttpException extends \RuntimeException
 	];
 
 	/**
-	 * Without a message, the standard phrase for the status, such as Not Found, or Error for one it doesn't know. A status outside 100-599 throws an InvalidArgumentException.
+	 * The message defaults to the status's own phrase, such as Not Found.
 	 *
 	 * @param array<string, string|int|float|\Stringable|\BackedEnum> $headers
 	 */

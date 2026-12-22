@@ -3,7 +3,6 @@
 use Sapling\Http\Middleware\Cors;
 use Sapling\Http\Request;
 use Sapling\Http\Response;
-use Sapling\Tests\Fixtures\Filter;
 
 test('Cors answers a preflight before routing', function () {
 	$app = scannedApp();
@@ -29,37 +28,18 @@ test('Cors allows credentials for a listed origin', function () {
 	]);
 });
 
-test('Cors adds Origin to an existing Vary, whatever its case', function (string $vary) {
+test('Cors adds Origin to an existing Vary', function (string $name, string|array $vary) {
 	$cors = new Cors(['https://app.example']);
-	$next = fn(Request $request) => new Response('ok', 200, [$vary => 'Accept-Encoding']);
+	$next = fn(Request $request) => new Response('ok', 200, [$name => $vary]);
 
 	$response = $cors(new Request('GET', '/notes', headers: ['Origin' => 'https://app.example']), $next);
 
-	expect($response->headers['Vary'])->toBe('Accept-Encoding, Origin');
+	expect($response->headers['Vary'])->toBe('Accept, Accept-Encoding, Origin');
 	expect($response->headers)->not->toHaveKey('vary');
-})->with(['Vary', 'vary']);
-
-test('Cors reads an existing Vary as text', function (mixed $vary, string $expected) {
-	$cors = new Cors(['https://app.example']);
-	$next = fn(Request $request) => new Response('ok', 200, ['Vary' => $vary]);
-
-	$response = $cors(new Request('GET', '/notes', headers: ['Origin' => 'https://app.example']), $next);
-
-	expect($response->headers['Vary'])->toBe($expected);
 })->with([
-	'a list' => [['Accept', 'Accept-Encoding'], 'Accept, Accept-Encoding, Origin'],
-	'a backed enum' => [Filter::Open, 'open, Origin'],
-	'a Stringable' => [
-		new class implements Stringable {
-			public string $name = 'property';
-
-			public function __toString(): string
-			{
-				return 'Accept';
-			}
-		},
-		'Accept, Origin',
-	],
+	'a string' => ['Vary', 'Accept, Accept-Encoding'],
+	'a lowercase name' => ['vary', 'Accept, Accept-Encoding'],
+	'a list' => ['Vary', ['Accept', 'Accept-Encoding']],
 ]);
 
 test('Cors refuses origins that could never match', function (array $origins, bool $credentials, string $message) {
