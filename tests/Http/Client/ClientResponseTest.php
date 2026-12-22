@@ -1,6 +1,6 @@
 <?php
 
-use Sapling\Client\ClientResponse;
+use Sapling\Http\Client\ClientResponse;
 
 test('header() ignores the case of the name', function () {
 	$reply = new ClientResponse('', 200, ['Retry-After' => '60']);

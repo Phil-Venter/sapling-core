@@ -81,10 +81,8 @@ final readonly class Value
 	 */
 	public function enum(\BackedEnum $default): \BackedEnum
 	{
-		$value = $this->string((string) $default->value);
-		if (is_int($default->value)) {
-			$value = $this->int($default->value);
-		}
+		$fallback = $default->value;
+		$value = is_int($fallback) ? $this->int($fallback) : $this->string($fallback);
 
 		/** @var T|null $case */
 		$case = $default::tryFrom($value);

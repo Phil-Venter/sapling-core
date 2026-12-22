@@ -21,7 +21,7 @@ An action asks for `Template` in its constructor, renders a template with the va
 
 ```php
 use Sapling\Attributes\Route;
-use Sapling\Db;
+use Sapling\Database\Db;
 use Sapling\Http\Response;
 use Sapling\Template;
 

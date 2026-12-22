@@ -20,7 +20,7 @@
 
 ## Introduction
 
-`Sapling\Db` wraps PDO for SQL you write yourself. Each query is one call with `?` placeholders, and rows come back as arrays keyed by column name.
+`Sapling\Database\Db` wraps PDO for SQL you write yourself. Each query is one call with `?` placeholders, and rows come back as arrays keyed by column name.
 
 ## Connecting
 
@@ -195,11 +195,11 @@ php bin/console migrations:list
 
 ### Running migrations from code
 
-`Sapling\Migrations` runs a folder of migrations on any `Db`. Use it for another database, such as one file per branch of the library, or to set up a database in a test:
+`Sapling\Database\Migrations` runs a folder of migrations on any `Db`. Use it for another database, such as one file per branch of the library, or to set up a database in a test:
 
 ```php
-use Sapling\Db;
-use Sapling\Migrations;
+use Sapling\Database\Db;
+use Sapling\Database\Migrations;
 
 $db = Db::sqlite("/data/branches/{$branchId}.db");
 $ran = new Migrations($db, $app->path('database/branch-migrations'))->run();

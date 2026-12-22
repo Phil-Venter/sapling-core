@@ -8,6 +8,7 @@ use Sapling\Tests\Fixtures\Container\CurrentUser;
 use Sapling\Tests\Fixtures\Container\Egg;
 use Sapling\Tests\Fixtures\Container\Mailer;
 use Sapling\Tests\Fixtures\Container\NeedsName;
+use Sapling\Tests\Fixtures\Container\Nest;
 use Sapling\Tests\Fixtures\Container\Profile;
 use Sapling\Tests\Fixtures\Container\Settings;
 
@@ -76,6 +77,15 @@ test('a factory that needs its own class names the loop', function () {
 	$loop = Egg::class . ' -> ' . Chicken::class . ' -> ' . Egg::class;
 
 	expect(fn() => $container->get(Egg::class))->toThrow(LogicException::class, "Circular dependency: {$loop}");
+});
+
+test('a constructor that calls get() for a class that needs it names the loop', function () {
+	$container = new Container();
+	$container->set(Container::class, $container);
+	$container->set(Egg::class, fn(Container $container) => $container->get(Nest::class));
+	$loop = Nest::class . ' -> ' . Egg::class . ' -> ' . Nest::class;
+
+	expect(fn() => $container->get(Nest::class))->toThrow(LogicException::class, "Circular dependency: {$loop}");
 });
 
 test('#[Config] fills a parameter from the config, or from its default', function () {

@@ -1,6 +1,8 @@
 <?php
 
-namespace Sapling;
+namespace Sapling\Database;
+
+use Sapling\Value;
 
 /**
  * Wraps PDO to run SQL with ? placeholders.

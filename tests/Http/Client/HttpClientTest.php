@@ -1,8 +1,8 @@
 <?php
 
-use Sapling\Client\ClientResponse;
-use Sapling\Client\HttpClient;
 use Sapling\Data;
+use Sapling\Http\Client\ClientResponse;
+use Sapling\Http\Client\HttpClient;
 use Sapling\Tests\Fixtures\Filter;
 
 function serverUrl(string $path): string

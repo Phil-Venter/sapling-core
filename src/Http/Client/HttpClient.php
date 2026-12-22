@@ -1,6 +1,6 @@
 <?php
 
-namespace Sapling\Client;
+namespace Sapling\Http\Client;
 
 use Sapling\Data;
 
@@ -54,7 +54,7 @@ final class HttpClient
 			return ($this->fake)($method, $url, $body, $sent);
 		}
 
-		$handle = $this->handle($method, $url, $body, $sent);
+		$handle = $this->prepare($method, $url, $body, $sent);
 		$content = (string) curl_exec($handle);
 		return $this->response($method, $url, $handle, $content);
 	}
@@ -102,7 +102,7 @@ final class HttpClient
 	 * @param string|array<string, mixed> $body
 	 * @param array<string, string> $headers
 	 */
-	private function handle(string $method, string $url, string|array $body, array $headers): \CurlHandle
+	private function prepare(string $method, string $url, string|array $body, array $headers): \CurlHandle
 	{
 		if (is_string($body) && !array_key_exists('content-type', $headers)) {
 			$headers['content-type'] = '';
@@ -145,9 +145,17 @@ final class HttpClient
 		}
 
 		$size = (int) curl_getinfo($handle, CURLINFO_HEADER_SIZE);
-		$head = trim(substr($content, 0, $size));
-		$lastBlock = strrpos($head, "\r\n\r\n");
+		$headers = $this->parseHeaders(substr($content, 0, $size));
+		$status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+		return new ClientResponse(substr($content, $size), $status, $headers);
+	}
 
+	/** @return array<string, string|list<string>> */
+	private function parseHeaders(string $head): array
+	{
+		$head = trim($head);
+		// An interim reply, such as 100 Continue, puts a block of its own before the real one.
+		$lastBlock = strrpos($head, "\r\n\r\n");
 		if ($lastBlock !== false) {
 			$head = substr($head, $lastBlock + 4);
 		}
@@ -163,8 +171,6 @@ final class HttpClient
 			$received[$name][] = trim(substr($line, $colon + 1));
 		}
 
-		$headers = array_map(fn($values) => count($values) === 1 ? $values[0] : $values, $received);
-		$status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-		return new ClientResponse(substr($content, $size), $status, $headers);
+		return array_map(fn($values) => count($values) === 1 ? $values[0] : $values, $received);
 	}
 }

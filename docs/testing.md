@@ -19,8 +19,8 @@ In the skeleton's `tests/Pest.php`, the `testApp()` helper empties the session, 
 
 ```php
 use Sapling\App;
-use Sapling\Db;
-use Sapling\Migrations;
+use Sapling\Database\Db;
+use Sapling\Database\Migrations;
 
 pest()->beforeEach(function () {
     error_reporting(E_ALL);
@@ -110,8 +110,8 @@ expect($next->container->get(Session::class)->getFlash('notice')->string())->toB
 `fake()` makes the app's [HTTP client](http-client.md) answer every request with a closure instead of curl. The closure gets each request's method, URL, body and headers, and can leave out the ones it doesn't need:
 
 ```php
-use Sapling\Client\ClientResponse;
-use Sapling\Client\HttpClient;
+use Sapling\Http\Client\ClientResponse;
+use Sapling\Http\Client\HttpClient;
 use Sapling\Http\Request;
 
 $app = testApp();
@@ -129,7 +129,7 @@ $response = $app->handle(new Request('GET', '/books/7'));
 
 ```php
 use Sapling\Cli\Console;
-use Sapling\Db;
+use Sapling\Database\Db;
 
 test('loans:prune deletes old loans', function () {
     $app = testApp();

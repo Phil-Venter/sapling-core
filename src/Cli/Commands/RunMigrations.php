@@ -4,8 +4,8 @@ namespace Sapling\Cli\Commands;
 
 use Sapling\App;
 use Sapling\Cli\Console;
-use Sapling\Db;
-use Sapling\Migrations;
+use Sapling\Database\Db;
+use Sapling\Database\Migrations;
 
 /**
  * Runs the new .sql files in database/migrations.
@@ -23,8 +23,8 @@ final readonly class RunMigrations
 	/** @throws \RuntimeException When a migration fails. It's rolled back. */
 	public function __invoke(Console $console): int
 	{
-		$migrations = new Migrations($this->db, $this->app->path(self::DIR));
-		$ran = $migrations->run();
+		$dir = $this->app->path(self::DIR);
+		$ran = new Migrations($this->db, $dir)->run();
 
 		foreach ($ran as $name) {
 			$console->line("Migrated {$name}");

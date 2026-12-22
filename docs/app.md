@@ -21,7 +21,7 @@ Every app is built in `bootstrap.php`, which the web server, `bin/console` and y
 ```php
 use Sapling\App;
 use Sapling\Config;
-use Sapling\Db;
+use Sapling\Database\Db;
 use Sapling\Http\Middleware\Csrf;
 use Sapling\Http\Middleware\SecurityHeaders;
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace Sapling\Client;
+namespace Sapling\Http\Client;
 
 use Sapling\Data;
 use Sapling\Value;

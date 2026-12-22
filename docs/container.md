@@ -19,7 +19,7 @@ A class lists what it needs as typed constructor parameters, and the container f
 
 ```php
 use Sapling\Attributes\Route;
-use Sapling\Db;
+use Sapling\Database\Db;
 use Sapling\Template;
 
 final class Catalogue
@@ -83,7 +83,7 @@ $app->container->set(Template::class, fn(): Template => new Template(__DIR__ . '
 
 ```php
 use Sapling\Attributes\Config;
-use Sapling\Client\HttpClient;
+use Sapling\Http\Client\HttpClient;
 use SensitiveParameter;
 
 final class Covers

@@ -60,22 +60,21 @@ final class Container
 		}
 
 		$this->building[$id] = true;
-		$arguments = [];
-
 		try {
 			if (array_key_exists($id, $this->factories)) {
 				return $this->factories[$id]($this);
 			}
 
+			$arguments = [];
 			$reflection = new \ReflectionClass($id);
 			foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
 				$arguments[] = $this->argument($parameter, $id);
 			}
+
+			return new $id(...$arguments);
 		} finally {
 			unset($this->building[$id]);
 		}
-
-		return new $id(...$arguments);
 	}
 
 	private function argument(\ReflectionParameter $parameter, string $id): mixed

@@ -4,8 +4,8 @@ namespace Sapling\Cli\Commands;
 
 use Sapling\App;
 use Sapling\Cli\Console;
-use Sapling\Db;
-use Sapling\Migrations;
+use Sapling\Database\Db;
+use Sapling\Database\Migrations;
 
 /**
  * Lists every migration, and when it ran.
@@ -31,12 +31,7 @@ final readonly class ListMigrations
 
 		$rows = [];
 		foreach ($migrations as $name => $ranAt) {
-			$status = 'pending';
-			if ($ranAt !== null) {
-				$status = "ran {$ranAt} UTC";
-			}
-
-			$rows[] = [$name, $status];
+			$rows[] = [$name, $ranAt === null ? 'pending' : "ran {$ranAt} UTC"];
 		}
 
 		$console->table($rows);

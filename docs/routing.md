@@ -21,7 +21,7 @@ An action lives in `app/`, where the [scan](app.md#scanning-a-folder) finds it. 
 namespace App\Books;
 
 use Sapling\Attributes\Route;
-use Sapling\Db;
+use Sapling\Database\Db;
 use Sapling\Http\Request;
 use Sapling\Http\Response;
 

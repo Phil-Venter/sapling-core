@@ -2,7 +2,7 @@
 
 use Sapling\App;
 use Sapling\Cli\Commands\RunMigrations;
-use Sapling\Db;
+use Sapling\Database\Db;
 
 beforeEach(function () {
 	$this->dir = tempDir();

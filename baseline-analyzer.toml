@@ -9,12 +9,6 @@ count = 2
 [[issues]]
 file = "src/App.php"
 code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `Sapling\Crypto::__construct`: expected `string`, but found `mixed`.'
-count = 1
-
-[[issues]]
-file = "src/App.php"
-code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `Sapling\Http\Middleware\Cors::__construct`: expected `list<string>`, but found `mixed`.'
 count = 1
 
@@ -40,6 +34,12 @@ count = 1
 file = "src/App.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `Sapling\Http\Session::__construct`: expected `int`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "src/App.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Sapling\Crypto::__construct`: expected `string`, but found `mixed`.'
 count = 1
 
 [[issues]]
@@ -151,39 +151,45 @@ message = "Cannot determine the concrete class for instantiation."
 count = 1
 
 [[issues]]
-file = "src/Db.php"
+file = "src/Database/Db.php"
 code = "falsable-return-statement"
-message = '''Function `Sapling\Db::query` is declared to return `PDOStatement` but possibly returns 'false' (inferred as `PDOStatement|false`).'''
+message = '''Function `Sapling\Database\Db::query` is declared to return `PDOStatement` but possibly returns 'false' (inferred as `PDOStatement|false`).'''
 count = 1
 
 [[issues]]
-file = "src/Db.php"
+file = "src/Database/Db.php"
 code = "invalid-method-access"
 message = "Attempting to access a method on a non-object type (`false`)."
 count = 2
 
 [[issues]]
-file = "src/Db.php"
+file = "src/Database/Db.php"
 code = "invalid-return-statement"
-message = 'Invalid return type for function `Sapling\Db::all`: expected `list<array<string, mixed>>`, but found `array<array-key, mixed>`.'
+message = 'Invalid return type for function `Sapling\Database\Db::all`: expected `list<array<string, mixed>>`, but found `array<array-key, mixed>`.'
 count = 1
 
 [[issues]]
-file = "src/Db.php"
+file = "src/Database/Db.php"
 code = "invalid-return-statement"
-message = 'Invalid return type for function `Sapling\Db::query`: expected `PDOStatement`, but found `PDOStatement|false`.'
+message = 'Invalid return type for function `Sapling\Database\Db::query`: expected `PDOStatement`, but found `PDOStatement|false`.'
 count = 1
 
 [[issues]]
-file = "src/Db.php"
+file = "src/Database/Db.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
 count = 3
 
 [[issues]]
-file = "src/Db.php"
+file = "src/Database/Db.php"
 code = "mixed-return-statement"
-message = 'Could not infer a precise return type for function `Sapling\Db::one`. Saw type `mixed`.'
+message = 'Could not infer a precise return type for function `Sapling\Database\Db::one`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "src/Database/Migrations.php"
+code = "possibly-false-iterator"
+message = "Expression being iterated (type `false|list<non-empty-string>`) might be `false` at runtime."
 count = 1
 
 [[issues]]
@@ -208,12 +214,6 @@ count = 1
 file = "src/Http/Session.php"
 code = "mixed-property-type-coercion"
 message = "A value with a less specific type `nonnull` is being assigned to property `$flash` (array<string, mixed>)."
-count = 1
-
-[[issues]]
-file = "src/Migrations.php"
-code = "possibly-false-iterator"
-message = "Expression being iterated (type `false|list<non-empty-string>`) might be `false` at runtime."
 count = 1
 
 [[issues]]

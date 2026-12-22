@@ -1,6 +1,8 @@
 <?php
 
-namespace Sapling;
+namespace Sapling\Database;
+
+use Sapling\Value;
 
 /**
  * Runs a folder of .sql files on a database, in name order, and records each in its migrations table.
@@ -89,15 +91,7 @@ final readonly class Migrations
 			$this->db->pdo->exec($sql);
 
 			if ($foreignKeys) {
-				$broken = $this->db->one('PRAGMA foreign_key_check');
-				if ($broken !== null) {
-					$check = new Value($broken);
-					$table = $check->get('table')->string();
-					$parent = $check->get('parent')->string();
-					throw new \RuntimeException(
-						"{$name} rolled back: a row in {$table} points at a missing row in {$parent}",
-					);
-				}
+				$this->checkForeignKeys($name);
 			}
 
 			$this->db->run('INSERT INTO migrations (name, ran_at) VALUES (?, ?)', [$name, gmdate('Y-m-d H:i:s')]);
@@ -108,5 +102,19 @@ final readonly class Migrations
 		} catch (\PDOException $e) {
 			throw new \RuntimeException("{$name} failed: {$e->getMessage()}", 0, $e);
 		}
+	}
+
+	/** @throws \PDOException|\RuntimeException */
+	private function checkForeignKeys(string $name): void
+	{
+		$broken = $this->db->one('PRAGMA foreign_key_check');
+		if ($broken === null) {
+			return;
+		}
+
+		$check = new Value($broken);
+		$table = $check->get('table')->string();
+		$parent = $check->get('parent')->string();
+		throw new \RuntimeException("{$name} rolled back: a row in {$table} points at a missing row in {$parent}");
 	}
 }

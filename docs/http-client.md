@@ -15,7 +15,7 @@
 
 ## Introduction
 
-`Sapling\Client\HttpClient` calls other services through curl. Each reply is a `Sapling\Client\ClientResponse`.
+`Sapling\Http\Client\HttpClient` calls other services through curl. Each reply is a `Sapling\Http\Client\ClientResponse`.
 
 ## Making requests
 
@@ -99,8 +99,8 @@ if ($reply->status !== 200) {
 `HttpClient` sends each request once. Retry only requests that change nothing, such as a GET. This function tries one up to 3 times, waiting 1 second and then 2, while the connection fails or the service answers 429, 502, 503 or 504:
 
 ```php
-use Sapling\Client\ClientResponse;
-use Sapling\Client\HttpClient;
+use Sapling\Http\Client\ClientResponse;
+use Sapling\Http\Client\HttpClient;
 
 function fetch(HttpClient $http, string $url, int $tries = 3): ClientResponse
 {
@@ -128,7 +128,7 @@ The waits hold up a visitor, which makes it a better fit for commands than for a
 A request gives up after 30 seconds. When a visitor waits on it, register a client with a shorter timeout in `bootstrap.php`:
 
 ```php
-use Sapling\Client\HttpClient;
+use Sapling\Http\Client\HttpClient;
 
 $app->container->set(HttpClient::class, fn(): HttpClient => new HttpClient(timeout: 5));
 ```

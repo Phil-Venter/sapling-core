@@ -1,7 +1,7 @@
 <?php
 
-use Sapling\Db;
-use Sapling\Migrations;
+use Sapling\Database\Db;
+use Sapling\Database\Migrations;
 
 beforeEach(function () {
 	$this->dir = tempDir();

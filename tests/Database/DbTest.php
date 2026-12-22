@@ -1,6 +1,6 @@
 <?php
 
-use Sapling\Db;
+use Sapling\Database\Db;
 use Sapling\Tests\Fixtures\Filter;
 use Sapling\Tests\Fixtures\Priority;
 

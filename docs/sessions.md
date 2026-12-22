@@ -48,7 +48,7 @@ A flash value is kept for the next request only, for a message that the action s
 
 ```php
 use Sapling\Attributes\Route;
-use Sapling\Db;
+use Sapling\Database\Db;
 use Sapling\Http\Request;
 use Sapling\Http\Response;
 use Sapling\Http\Session;

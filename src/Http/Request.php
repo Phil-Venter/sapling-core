@@ -151,9 +151,8 @@ final class Request
 			return new Value($this->input)->get(...$keys);
 		}
 
-		$contentType = $this->headers['content-type'] ?? '';
+		$contentType = $this->header('content-type')->string();
 
-		// parse_str() warns past max_input_vars fields, and handle() throws the warning as an ErrorException.
 		try {
 			return new Value(Data::decode($this->body, $contentType))->get(...$keys);
 		} catch (\JsonException|\ErrorException $e) {

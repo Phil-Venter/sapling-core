@@ -25,7 +25,7 @@ namespace App\Loans;
 
 use Sapling\Attributes\Command;
 use Sapling\Cli\Console;
-use Sapling\Db;
+use Sapling\Database\Db;
 
 #[Command('loans:prune', 'Delete loans returned more than --days=365 ago', ['days'])]
 final class PruneLoans
